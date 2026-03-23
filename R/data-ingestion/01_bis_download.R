@@ -6,6 +6,8 @@
 # Input:  BIS API (WS_CBS_PUB)
 # Output: data/interim/bis_panel_raw.csv
 #         data/interim/bis_panel_clean.csv
+#         data/interim/bis_coverage_report.csv
+#         data/interim/bis_global_delta.csv
 # =============================================================================
 
 library(tidyverse)
