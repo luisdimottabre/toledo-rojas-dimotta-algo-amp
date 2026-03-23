@@ -12,8 +12,8 @@ library(tidyverse)
 library(zoo)
 
 # ── Configuración ─────────────────────────────────────────────────────────────
-
-HERE <- file.path(dirname(rstudioapi::getActiveDocumentContext()$path), "..")
+# Requiere tener el .Rproj en la raíz (que ya tenemos)
+HERE <- rstudioapi::getActiveProject()
 DATA_INTERIM <- file.path(HERE, "data", "interim")
 
 BIS_BASE_URL <- "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBS_PUB/1.0"
