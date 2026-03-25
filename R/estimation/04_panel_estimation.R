@@ -13,97 +13,108 @@
 # Output: data/processed/estimation_results.csv
 #         reports/figures/ (gráficos de efectos marginales)
 # =============================================================================
-
-library(tidyverse)
-library(fixest)
-library(modelsummary)
-
-HERE         <- rstudioapi::getActiveProject()
-DATA_PROC    <- file.path(HERE, "data", "processed")
-FIGURES_DIR  <- file.path(HERE, "reports", "figures")
-dir.create(FIGURES_DIR, showWarnings = FALSE, recursive = TRUE)
-
-# ── 1. Cargar y preparar ──────────────────────────────────────────────────────
-
-panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
-                  show_col_types = FALSE) %>%
-  mutate(
-    # Índice de tiempo para efectos fijos de período
-    period_id = as.integer(factor(paste0(year, "-Q", quarter))),
-    # Y en miles de millones para coeficientes legibles
-    Y = portfolio_equity_usd / 1e9,
-    # Variable de shock monetario
-    r_t = mp_shock,
-    # Interacciones
-    inter_speed   = r_t * A_speed_lag1,
-    inter_herding = r_t * A_herding_lag1
-  ) %>%
-  filter(!is.na(Y), !is.na(r_t))
-
-message("Obs disponibles para estimación: ", nrow(panel))
-message("Países: ", n_distinct(panel$iso3c))
-message("Obs con A_speed_lag1:   ", sum(!is.na(panel$A_speed_lag1)))
-message("Obs con A_herding_lag1: ", sum(!is.na(panel$A_herding_lag1)))
-
-# ── 2. Estimación ─────────────────────────────────────────────────────────────
-
-# M1 — Baseline: solo shock monetario, FE país
-m1 <- feols(
-  Y ~ r_t | iso3c,
-  data    = panel,
-  cluster = ~iso3c
-)
-
-# M2 — A_speed: solo FE de país (r_t necesita variación temporal libre)
-m2 <- feols(
-  Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
-  data    = panel,
-  cluster = ~iso3c
-)
-
-# M3 — A_herding: solo FE de país
-m3 <- feols(
-  Y ~ r_t + A_herding_lag1 + inter_herding | iso3c,
-  data    = panel,
-  cluster = ~iso3c
-)
-
-# M4 — Ambas proxies
-m4 <- feols(
-  Y ~ r_t + A_speed_lag1 + A_herding_lag1 + 
-    inter_speed + inter_herding | iso3c,
-  data    = panel,
-  cluster = ~iso3c
-)
-
-# M5 — Con controles macro
-m5 <- feols(
-  Y ~ r_t + A_speed_lag1 + inter_speed + 
-    gdp_growth + ca_gdp | iso3c,
-  data    = panel,
-  cluster = ~iso3c
-)
-
-# ── 3. Tabla de resultados ────────────────────────────────────────────────────
-
-message("\n=== RESULTADOS DE ESTIMACIÓN ===")
-
-etable(
-  m1, m2, m3, m4, m5,
-  dict = c(
-    r_t             = "Shock MP (r_t)",
-    A_speed_lag1    = "A_speed (t-1)",
-    A_herding_lag1  = "A_herding (t-1)",
-    inter_speed     = "r_t × A_speed (t-1)",
-    inter_herding   = "r_t × A_herding (t-1)",
-    gdp_growth      = "Crecimiento PBI",
-    vix             = "VIX",
-    ca_gdp          = "Cuenta corriente/PBI"
-  ),
-  fitstat  = c("n", "r2", "wr2"),
-  tex      = FALSE
-)
-
+  
+  library(tidyverse)
+  library(fixest)
+  library(modelsummary)
+  
+  HERE         <- rstudioapi::getActiveProject()
+  DATA_PROC    <- file.path(HERE, "data", "processed")
+  FIGURES_DIR  <- file.path(HERE, "reports", "figures")
+  dir.create(FIGURES_DIR, showWarnings = FALSE, recursive = TRUE)
+  
+  # ── 1. Cargar y preparar ──────────────────────────────────────────────────────
+  
+  panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
+                    show_col_types = FALSE) %>%
+    mutate(
+      # Índice de tiempo para efectos fijos de período
+      period_id = as.integer(factor(paste0(year, "-Q", quarter))),
+      # Y en miles de millones para coeficientes legibles
+      Y = portfolio_equity_usd / 1e9,
+      # Variable de shock monetario NUEVA
+      r_t           = r_t_hf,
+      # Interacciones
+      inter_speed   = r_t * A_speed_lag1,
+      inter_herding = r_t * A_herding_lag1
+    ) %>%
+    filter(!is.na(Y), !is.na(r_t))
+  
+  message("Obs disponibles para estimación: ", nrow(panel))
+  message("Países: ", n_distinct(panel$iso3c))
+  message("Obs con A_speed_lag1:   ", sum(!is.na(panel$A_speed_lag1)))
+  message("Obs con A_herding_lag1: ", sum(!is.na(panel$A_herding_lag1)))
+  
+  # ── 2. Estimación ─────────────────────────────────────────────────────────────
+  
+  # M1 — Baseline: solo shock monetario, FE país
+  m1 <- feols(
+    Y ~ r_t | iso3c,
+    data    = panel,
+    cluster = ~iso3c
+  )
+  
+  # M2 — A_speed: solo FE de país (r_t necesita variación temporal libre)
+  m2 <- feols(
+    Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
+    data    = panel,
+    cluster = ~iso3c
+  )
+  
+  # M3 — A_herding: solo FE de país
+  m3 <- feols(
+    Y ~ r_t + A_herding_lag1 + inter_herding | iso3c,
+    data    = panel,
+    cluster = ~iso3c
+  )
+  
+  # M4 — Ambas proxies
+  m4 <- feols(
+    Y ~ r_t + A_speed_lag1 + A_herding_lag1 + 
+      inter_speed + inter_herding | iso3c,
+    data    = panel,
+    cluster = ~iso3c
+  )
+  
+  # M5 — Con controles macro
+  m5 <- feols(
+    Y ~ r_t + A_speed_lag1 + inter_speed + 
+      gdp_growth + ca_gdp | iso3c,
+    data    = panel,
+    cluster = ~iso3c
+  )
+  
+  # ── 3. Tabla de resultados ────────────────────────────────────────────────────
+  
+  message("\n=== RESULTADOS DE ESTIMACIÓN ===")
+  
+  etable(
+    m1, m2, m3, m4, m5,
+    dict = c(
+      r_t             = "r_t_hf (sorpresa de alta frecuencia USMPD/FRBSF — Acosta et al. 2025)",
+      A_speed_lag1    = "A_speed (t-1)",
+      A_herding_lag1  = "A_herding (t-1)",
+      inter_speed     = "r_t × A_speed (t-1)",
+      inter_herding   = "r_t × A_herding (t-1)",
+      gdp_growth      = "Crecimiento PBI",
+      vix             = "VIX",
+      ca_gdp          = "Cuenta corriente/PBI"
+    ),
+    fitstat  = c("n", "r2", "wr2"),
+    tex      = FALSE
+  )
+  
+  # Modelo con mp_shock original (benchmark)
+  m_old <- feols(
+    Y ~ mp_shock + A_speed_lag1 + (mp_shock * A_speed_lag1) | iso3c,
+    data    = panel,
+    cluster = ~iso3c
+  )
+  
+  # Tabla comparativa
+  etable(m_old, m2,
+         headers = c("mp_shock (fed funds change)", "r_t_hf (sorpresa HF)"),
+         tex     = FALSE)
 # ── 4. Efecto marginal condicional ────────────────────────────────────────────
 # ∂Y/∂r_t = â + ĉ * A_{it-1}
 # Graficamos sobre el rango de A para visualizar la amplificación
@@ -220,7 +231,7 @@ panel_placebo <- panel %>%
   )
 
 m_placebo <- feols(
-  Y ~ r_t + A_placebo + inter_plac | iso3c + period_id,
+  Y ~ r_t + A_placebo + inter_plac | iso3c,  # ← consistente con M2
   data    = panel_placebo,
   cluster = ~iso3c
 )
@@ -229,5 +240,26 @@ message("\n=== PLACEBO TEST ===")
 etable(m2, m_placebo,
        headers = c("M2 — Principal", "Placebo (A aleatorizada)"),
        tex     = FALSE)
+
+
+# ── 6. Análisis por régimen (crisis vs normal) ────────────────────────────────
+panel_crisis <- panel %>%
+  mutate(crisis = year %in% c(2008, 2009, 2020, 2021))
+
+m_crisis <- feols(
+  Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
+  data    = filter(panel_crisis, crisis),
+  cluster = ~iso3c
+)
+
+m_normal <- feols(
+  Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
+  data    = filter(panel_crisis, !crisis),
+  cluster = ~iso3c
+)
+
+etable(m_crisis, m_normal,
+       headers = c("Períodos de crisis", "Períodos normales"),
+       tex = FALSE)
 
 message("\n04_panel_estimation.R completado.")
