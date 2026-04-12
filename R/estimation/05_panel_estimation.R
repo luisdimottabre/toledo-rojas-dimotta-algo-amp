@@ -14,62 +14,67 @@
 #         reports/figures/ (gráficos de efectos marginales)
 # =============================================================================
   
-  library(tidyverse)
-  library(fixest)
-  library(modelsummary)
-  
-  HERE         <- rstudioapi::getActiveProject()
-  DATA_PROC    <- file.path(HERE, "data", "processed")
-  FIGURES_DIR  <- file.path(HERE, "reports", "figures")
-  dir.create(FIGURES_DIR, showWarnings = FALSE, recursive = TRUE)
-  
+library(tidyverse)
+library(fixest)
+library(modelsummary)
+library(gt)
+library(here)
+
+DATA_PROC   <- here("data", "processed")
+FIGURES_DIR <- here("reports", "figures")
+
   # ── 1. Cargar y preparar ──────────────────────────────────────────────────────
   
-  panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
+panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                     show_col_types = FALSE) %>%
-    mutate(
+  mutate(
       # Índice de tiempo para efectos fijos de período
       period_id = as.integer(factor(paste0(year, "-Q", quarter))),
       # Y en miles de millones para coeficientes legibles
       Y = portfolio_equity_usd / 1e9,
-      # Variable de shock monetario NUEVA
-      r_t           = r_t_hf,
+      # NOTA: r_t_hf está en convención "negativo = expansivo, positivo = contractivo"
+      # (2020Q1 = -0.474 refleja los recortes de emergencia de la Fed)
+      # Se niega para que positivo = expansivo, consistente con la interpretación
+      # económica estándar donde un shock positivo aumenta flujos hacia EMs
+      r_t = -r_t_hf,
       # Interacciones
       inter_speed   = r_t * A_speed_lag1,
-      inter_herding = r_t * A_herding_lag1
+      inter_herding = r_t * A_herding_lag1,
+      inter_speed_net      = r_t * A_speed_net_lag1,    # nuevo
+      inter_herding_net    = r_t * A_herding_net_lag1
     ) %>%
-    filter(!is.na(Y), !is.na(r_t))
+  filter(!is.na(Y), !is.na(r_t))
   
-  message("Obs disponibles para estimación: ", nrow(panel))
-  message("Países: ", n_distinct(panel$iso3c))
-  message("Obs con A_speed_lag1:   ", sum(!is.na(panel$A_speed_lag1)))
-  message("Obs con A_herding_lag1: ", sum(!is.na(panel$A_herding_lag1)))
+message("Obs disponibles para estimación: ", nrow(panel))
+message("Países: ", n_distinct(panel$iso3c))
+message("Obs con A_speed_lag1:   ", sum(!is.na(panel$A_speed_lag1)))
+message("Obs con A_herding_lag1: ", sum(!is.na(panel$A_herding_lag1)))
   
   # ── 2. Estimación ─────────────────────────────────────────────────────────────
   
   # M1 — Baseline: solo shock monetario, FE país
-  m1 <- feols(
+m1 <- feols(
     Y ~ r_t | iso3c,
     data    = panel,
     cluster = ~iso3c
   )
   
   # M2 — A_speed: solo FE de país (r_t necesita variación temporal libre)
-  m2 <- feols(
+m2 <- feols(
     Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
     data    = panel,
     cluster = ~iso3c
   )
   
   # M3 — A_herding: solo FE de país
-  m3 <- feols(
+m3 <- feols(
     Y ~ r_t + A_herding_lag1 + inter_herding | iso3c,
     data    = panel,
     cluster = ~iso3c
   )
   
   # M4 — Ambas proxies
-  m4 <- feols(
+m4 <- feols(
     Y ~ r_t + A_speed_lag1 + A_herding_lag1 + 
       inter_speed + inter_herding | iso3c,
     data    = panel,
@@ -77,18 +82,29 @@
   )
   
   # M5 — Con controles macro
-  m5 <- feols(
+m5 <- feols(
     Y ~ r_t + A_speed_lag1 + inter_speed + 
       gdp_growth + ca_gdp | iso3c,
     data    = panel,
     cluster = ~iso3c
   )
+
+m6 <- feols(
+  Y ~ r_t + A_speed_net_lag1 + inter_speed_net | iso3c,
+  data    = panel,
+  cluster = ~iso3c
+)
+
+m7 <- feols(
+  Y ~ r_t + A_herding_net_lag1 + inter_herding_net | iso3c,
+  data    = panel,
+  cluster = ~iso3c
+)  
+# ── 3. Tabla de resultados ────────────────────────────────────────────────────
   
-  # ── 3. Tabla de resultados ────────────────────────────────────────────────────
+message("\n=== RESULTADOS DE ESTIMACIÓN ===")
   
-  message("\n=== RESULTADOS DE ESTIMACIÓN ===")
-  
-  etable(
+etable(
     m1, m2, m3, m4, m5,
     dict = c(
       r_t             = "r_t_hf (sorpresa de alta frecuencia USMPD/FRBSF — Acosta et al. 2025)",
@@ -105,14 +121,14 @@
   )
   
   # Modelo con mp_shock original (benchmark)
-  m_old <- feols(
+m_old <- feols(
     Y ~ mp_shock + A_speed_lag1 + (mp_shock * A_speed_lag1) | iso3c,
     data    = panel,
     cluster = ~iso3c
   )
   
-  # Tabla comparativa
-  etable(m_old, m2,
+# Tabla comparativa
+etable(m_old, m2,
          headers = c("mp_shock (fed funds change)", "r_t_hf (sorpresa HF)"),
          tex     = FALSE)
 # ── 4. Efecto marginal condicional ────────────────────────────────────────────
@@ -263,3 +279,41 @@ etable(m_crisis, m_normal,
        tex = FALSE)
 
 message("\n04_panel_estimation.R completado.")
+
+# Tabla en formato gt (HTML/PDF friendly)
+tabla <- modelsummary(
+  list(
+    "M1 — Baseline"       = m1,
+    "M2 — A_speed"        = m2,
+    "M3 — A_herding"      = m3,
+    "M4 — Ambas"          = m4,
+    "M5 — Controles"      = m5,
+    "M6 — Speed neto"     = m6,
+    "M7 — Herding neto"   = m7
+  ),
+  coef_rename = c(
+    "r_t"                  = "Shock MP (r_t_hf)",
+    "A_speed_lag1"         = "A_speed (t-1)",
+    "inter_speed"          = "r_t × A_speed (t-1)",
+    "A_herding_lag1"       = "A_herding (t-1)",
+    "inter_herding"        = "r_t × A_herding (t-1)",
+    "A_speed_net_lag1"     = "A_speed neto (t-1)",
+    "inter_speed_net"      = "r_t × A_speed neto (t-1)",
+    "A_herding_net_lag1"   = "A_herding neto (t-1)",
+    "inter_herding_net"    = "r_t × A_herding neto (t-1)",
+    "gdp_growth"           = "Crecimiento PBI",
+    "ca_gdp"               = "Cuenta corriente/PBI"
+  ),
+  stars    = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
+  gof_map  = c("nobs", "r.squared"),
+  output   = "gt"
+) %>%
+  tab_header(
+    title    = "Estimaciones del modelo de panel",
+    subtitle = "Variable dependiente: Flujos de portafolio de equity (USD bn)"
+  ) %>%
+  tab_source_note(
+    "Errores estándar clusterizados a nivel país. FE de país en todos los modelos. M6–M7: proxies construidas sobre flujos netos (assets − liabilities)."
+  )
+
+gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v2.png"))

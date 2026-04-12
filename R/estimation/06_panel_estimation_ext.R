@@ -35,7 +35,9 @@ panel_ext <- read_csv(file.path(DATA_PROC, "panel_master_proxies_ext.csv"),
     # económica estándar donde un shock positivo aumenta flujos hacia EMs
     r_t = -r_t_hf,
     inter_speed   = r_t * A_speed_lag1,
-    inter_herding = r_t * A_herding_lag1
+    inter_herding = r_t * A_herding_lag1,
+    inter_speed_net   = r_t * A_speed_net_lag1,
+    inter_herding_net = r_t * A_herding_net_lag1
   )
 
 # ── Reestimar M2 y M3 con cada Y ─────────────────────────────────────────────
