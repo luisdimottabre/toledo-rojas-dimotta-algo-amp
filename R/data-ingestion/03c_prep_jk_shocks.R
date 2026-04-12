@@ -41,6 +41,9 @@ message("Rango temporal cubierto: ",
         min(panel_jk$year[!is.na(panel_jk$jk_MP_pm)]), "–",
         max(panel_jk$year[!is.na(panel_jk$jk_MP_pm)]))
 
+message("Columnas net en panel_jk: ",
+        paste(grep("net", names(panel_jk), value = TRUE), collapse = ", "))
+  
 write_csv(panel_jk, here("data/processed/panel_master_proxies_jk.csv"))
 message("Guardado: panel_master_proxies_jk.csv")
 message("Columnas nuevas: jk_MP_pm, jk_CBI_pm, jk_MP_med, jk_CBI_med, jk_pc1, n_fomc")
