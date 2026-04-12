@@ -19,3 +19,20 @@ data/processed/*
 # Python (por si acaso)
 __pycache__/
 *.pyc
+
+# Archivos sensibles y temporales
+.env
+*.tmp
+.~lock.*
+.Rhistory
+
+# Datos crudos grandes (no versionar)
+data/external/IA_FIRM_SEC_Feed_03_24_2026.xml
+data/interim/
+data/processed/*.csv
+data/raw/
+
+# Mantener estructura con gitkeep
+!data/external/.gitkeep
+!data/processed/.gitkeep
+!data/raw/.gitkeep
