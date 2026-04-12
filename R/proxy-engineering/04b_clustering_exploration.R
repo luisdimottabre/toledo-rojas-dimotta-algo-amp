@@ -15,30 +15,29 @@ library(tidyverse)
 library(factoextra)   # visualización de clusters
 library(cluster)      # algoritmos de clustering
 library(patchwork)
+library(here)
 
-HERE        <- rstudioapi::getActiveProject()
-DATA_PROC   <- file.path(HERE, "data", "processed")
-DATA_INTERIM <- file.path(HERE, "data", "interim")
-FIGURES_DIR <- file.path(HERE, "reports", "figures")
+DATA_PROC    <- here("data", "processed")
+DATA_INTERIM <- here("data", "interim")
+FIGURES_DIR  <- here("reports", "figures")
+
 
 # ── 1. Cargar y construir features de clustering ──────────────────────────────
 # Colapsamos el panel a nivel país — una fila por país
 # Usamos estadísticas resumen que capturen el comportamiento estructural
 
-panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
+panel <- read_csv(here("data", "processed", "panel_master_proxies.csv"),
                   show_col_types = FALSE)
 
 # Features por país para el clustering
 country_features <- panel %>%
   group_by(iso3c) %>%
   summarise(
-    # Dimensión 1: Velocidad de ajuste (A_speed)
-    speed_mean     = mean(A_speed,    na.rm = TRUE),
-    speed_p90      = quantile(A_speed, 0.90, na.rm = TRUE), # colas gruesas
-    speed_sd       = sd(A_speed,      na.rm = TRUE),
-    
-    # Dimensión 2: Herding (A_herding)
-    herding_mean   = mean(A_herding,  na.rm = TRUE),
+    speed_mean       = mean(A_speed,       na.rm = TRUE),
+    speed_p90        = quantile(A_speed,   0.90, na.rm = TRUE),
+    speed_sd         = sd(A_speed,         na.rm = TRUE),
+    herding_mean     = mean(A_herding,     na.rm = TRUE),
+    herding_net_mean = mean(A_herding_net, na.rm = TRUE),  # nuevo
     herding_trend  = {                # ¿el herding aumentó con el tiempo?
       df_tmp <- data.frame(
         h = A_herding[!is.na(A_herding)],
@@ -48,14 +47,10 @@ country_features <- panel %>%
       else coef(lm(h ~ t, data = df_tmp))[2]
     },
     
-    # Dimensión 3: Magnitud y volatilidad de flujos
-    flow_mean      = mean(abs(bis_delta_pct), na.rm = TRUE),
-    flow_vol       = sd(bis_delta_pct,        na.rm = TRUE),
-    
-    # Dimensión 4: Sincronía con ciclo global
-    # Correlación entre flujos locales y global_delta (estática, para clustering)
-    sync_global    = cor(bis_delta_pct, bis_global_delta,
-                         use = "pairwise.complete.obs"),
+    flow_mean        = mean(abs(bis_delta_pct), na.rm = TRUE),
+    flow_vol         = sd(bis_delta_pct,        na.rm = TRUE),
+    sync_global      = cor(bis_delta_pct, bis_global_delta,
+                           use = "pairwise.complete.obs"),
     .groups = "drop"
   ) %>%
   filter(!is.na(herding_mean))  # descartar países sin A_herding
@@ -66,7 +61,7 @@ message("Países para clustering: ", nrow(country_features))
 
 # Seleccionar features más informativas (evitar redundancia)
 features_matrix <- country_features %>%
-  select(herding_mean, speed_p90, flow_vol, sync_global) %>%
+  select(herding_mean, herding_net_mean, speed_p90, flow_vol, sync_global) %>%
   scale()   # estandarizar — crítico para k-means
 
 rownames(features_matrix) <- country_features$iso3c
@@ -102,8 +97,8 @@ ggsave(file.path(FIGURES_DIR, "cluster_optimal_k.png"),
 
 message("Gráfico guardado: cluster_optimal_k.png")
 
-# ── 4. K-means con k=3 ────────────────────────────────────────────────────────
-# k=3 tiene sentido teórico: avanzados / emergentes integrados / emergentes periféricos
+# ── 4. K-means con k=4 ────────────────────────────────────────────────────────
+# k=4 es el que revela el gráfico de siluesta
 
 set.seed(42)
 km4 <- kmeans(features_matrix, centers = 4, nstart = 50, iter.max = 100)
@@ -111,7 +106,7 @@ km4 <- kmeans(features_matrix, centers = 4, nstart = 50, iter.max = 100)
 country_features <- country_features %>%
   mutate(cluster_k4 = as.factor(km4$cluster))
 
-message("\n=== Asignación de clusters (k=4) ===")
+message("\n=== Asignación de clusters (k=3) ===")
 print(country_features %>% select(iso3c, cluster_k4) %>% arrange(cluster_k4))
 
 # ── 5. Caracterización de clusters ───────────────────────────────────────────
@@ -147,9 +142,9 @@ p_pca <- fviz_cluster(
   repel         = TRUE
 ) +
   labs(
-    title    = "Clusters de comportamiento algorítmico (k=3)",
+    title = "Clusters de comportamiento algorítmico (k=4)",
     subtitle = "PCA sobre: herding_mean, speed_p90, flow_vol, sync_global",
-    caption  = "Datos BIS CBS 2000-2024"
+    caption  = "Datos BIS LBS 2000-2024"
   ) +
   theme_minimal(base_size = 11)
 
@@ -163,7 +158,7 @@ p_scatter <- country_features %>%
   geom_point(size = 3.5) +
   ggrepel::geom_text_repel(size = 3.2, fontface = "bold") +
   scale_color_manual(values = cluster_colors,
-                     labels = paste("Cluster", 1:3)) +
+                     labels = paste("Cluster", 1:4)) +
   geom_vline(xintercept = mean(country_features$herding_mean),
              linetype = "dashed", color = "gray60") +
   geom_hline(yintercept = mean(country_features$speed_p90),
@@ -174,7 +169,7 @@ p_scatter <- country_features %>%
     x        = "Herding promedio (A_herding_mean)",
     y        = "Velocidad de ajuste P90 (A_speed_p90)",
     color    = NULL,
-    caption  = "Datos BIS CBS 2000-2024"
+    caption  = "Datos BIS LBS 2000-2024"
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
@@ -197,7 +192,7 @@ p_temporal <- panel_con_cluster %>%
   geom_smooth(method = "loess", span = 0.3, se = FALSE,
               linetype = "dashed", linewidth = 0.6) +
   scale_color_manual(values = cluster_colors,
-                     labels = paste("Cluster", 1:3)) +
+                     labels = paste("Cluster", 1:4)) +
   labs(
     title    = "Evolución del herding promedio por cluster (2000-2024)",
     subtitle = "¿Aumentó la sincronía algorítmica con el tiempo?",
@@ -220,7 +215,7 @@ message("                    cluster_herding_temporal.png")
 write_csv(
   country_features %>% select(iso3c, cluster_k4, herding_mean,
                               speed_p90, flow_vol, sync_global),
-  file.path(DATA_INTERIM, "cluster_assignments.csv")
+  here("data", "interim", "cluster_assignments.csv")
 )
 
 message("\nGuardado: data/interim/cluster_assignments.csv")
