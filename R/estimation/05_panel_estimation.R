@@ -1,8 +1,8 @@
 # =============================================================================
-# 04_panel_estimation.R
+# 05_panel_estimation.R
 # Estimación del modelo de panel con interacción algorítmica
 #
-# Modelo: Y_{it} = a*r_t + b*A_{it-1} + c*(r_t * A_{it-1}) + mu_i + lambda_t + e_{it}
+# Modelo base: Y_{it} = a*r_t + b*A_{it-1} + c*(r_t * A_{it-1}) + mu_i + lambda_t + e_{it}
 #
 # Y_{it}  = portfolio_equity_usd (flujos de portafolio de equity)
 # r_t     = mp_shock (sorpresa de política monetaria EE.UU.)
@@ -22,6 +22,10 @@ library(here)
 
 DATA_PROC   <- here("data", "processed")
 FIGURES_DIR <- here("reports", "figures")
+
+clusters <- read_csv(here("data", "interim", "cluster_assignments.csv"),
+                     show_col_types = FALSE) %>%
+  select(iso3c, cluster_k4)
 
   # ── 1. Cargar y preparar ──────────────────────────────────────────────────────
   
@@ -50,6 +54,13 @@ message("Países: ", n_distinct(panel$iso3c))
 message("Obs con A_speed_lag1:   ", sum(!is.na(panel$A_speed_lag1)))
 message("Obs con A_herding_lag1: ", sum(!is.na(panel$A_herding_lag1)))
   
+
+panel <- panel %>%
+  left_join(clusters, by = "iso3c") %>%
+  mutate(cluster_f = as.factor(cluster_k4))
+
+message("Clusters agregados a cada país: ", n_distinct(panel$cluster_k4))
+
   # ── 2. Estimación ─────────────────────────────────────────────────────────────
   
   # M1 — Baseline: solo shock monetario, FE país
@@ -100,6 +111,20 @@ m7 <- feols(
   data    = panel,
   cluster = ~iso3c
 )  
+
+# M8 — A_speed con FE de cluster (absorbe heterogeneidad entre clusters)
+#m8 <- feols(
+#  Y ~ r_t + A_speed_lag1 + inter_speed | iso3c + cluster_f,
+#  data    = panel,
+#  cluster = ~iso3c
+#)
+
+# M9 — Interacción shock × cluster (¿amplifica más un cluster específico?)
+m9 <- feols(
+  Y ~ r_t + A_speed_lag1 + inter_speed + r_t:cluster_f | iso3c,
+  data    = panel,
+  cluster = ~iso3c
+)
 # ── 3. Tabla de resultados ────────────────────────────────────────────────────
   
 message("\n=== RESULTADOS DE ESTIMACIÓN ===")
@@ -274,11 +299,47 @@ m_normal <- feols(
   cluster = ~iso3c
 )
 
+message("\n04_panel_estimation.R completado.")
+
 etable(m_crisis, m_normal,
        headers = c("Períodos de crisis", "Períodos normales"),
        tex = FALSE)
 
-message("\n04_panel_estimation.R completado.")
+# ── 6b. Tabla formal de regímenes ─────────────────────────────────────────────
+
+tabla_regimenes <- modelsummary(
+  list(
+    "Crisis (2008-09, 2020-21)" = m_crisis,
+    "Períodos normales"         = m_normal
+  ),
+  coef_rename = c(
+    "r_t"          = "Shock MP (r_t_hf)",
+    "A_speed_lag1" = "A_speed (t-1)",
+    "inter_speed"  = "r_t × A_speed (t-1)"
+  ),
+  stars    = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
+  gof_map  = c("nobs", "r.squared"),
+  output   = "gt"
+) %>%
+  tab_header(
+    title    = "Heterogeneidad por régimen",
+    subtitle = "Variable dependiente: Flujos de portafolio de equity (USD bn)"
+  ) %>%
+  tab_source_note(
+    "SE clusterizados a nivel país. FE de país en todos los modelos.
+     Crisis = 2008, 2009, 2020, 2021. Positivo = contractivo en r_t."
+  ) %>%
+  tab_footnote(
+    footnote = "La insignificancia full-sample refleja heterogeneidad de signo entre regímenes, 
+                no ausencia de efecto. Ver Tabla 1 para especificación completa.",
+    locations = cells_body(rows = 1)
+  )
+
+gtsave(tabla_regimenes,
+       here("reports", "figures", "tabla_regimenes.png"))
+
+message("Guardada: reports/figures/tabla_regimenes.png")
+
 
 # Tabla en formato gt (HTML/PDF friendly)
 tabla <- modelsummary(
@@ -289,7 +350,9 @@ tabla <- modelsummary(
     "M4 — Ambas"          = m4,
     "M5 — Controles"      = m5,
     "M6 — Speed neto"     = m6,
-    "M7 — Herding neto"   = m7
+    "M7 — Herding neto"   = m7,
+    #"M8 — FE cluster"     = m8,
+    "M9 — Shock×cluster"  = m9
   ),
   coef_rename = c(
     "r_t"                  = "Shock MP (r_t_hf)",
@@ -304,16 +367,19 @@ tabla <- modelsummary(
     "gdp_growth"           = "Crecimiento PBI",
     "ca_gdp"               = "Cuenta corriente/PBI"
   ),
-  stars    = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
-  gof_map  = c("nobs", "r.squared"),
-  output   = "gt"
+  stars   = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
+  gof_map = c("nobs", "r.squared"),
+  output  = "gt"
 ) %>%
   tab_header(
     title    = "Estimaciones del modelo de panel",
     subtitle = "Variable dependiente: Flujos de portafolio de equity (USD bn)"
   ) %>%
   tab_source_note(
-    "Errores estándar clusterizados a nivel país. FE de país en todos los modelos. M6–M7: proxies construidas sobre flujos netos (assets − liabilities)."
+    "SE clusterizados a nivel país. FE de país en todos los modelos.
+     M9 interactúa el shock con la asignación de cluster (k=4).
+     M6–M7: proxies construidas sobre flujos netos (assets − liabilities)."
   )
 
-gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v2.png"))
+gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v3.png"))
+
