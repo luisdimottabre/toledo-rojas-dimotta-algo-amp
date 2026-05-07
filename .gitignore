@@ -36,3 +36,4 @@ data/raw/
 !data/external/.gitkeep
 !data/processed/.gitkeep
 !data/raw/.gitkeep
+.Rhistory
