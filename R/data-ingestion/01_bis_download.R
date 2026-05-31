@@ -93,11 +93,20 @@
     "UKR",  "UA",  "EME",   # Ucrania
     "MAR",  "MA",  "EME",   # Marruecos
     "KOR",  "KR",  "ADV",   # Corea del Sur
-    "ISR",  "IL",  "ADV",   # Israel
+  #  "ISR",  "IL",  "ADV",   # Israel
     "AUS",  "AU",  "ADV",   # Australia
-    "NZL",  "NZ",  "ADV",   # Nueva Zelanda
-    "NOR",  "NO",  "ADV",   # Noruega
+  #  "NZL",  "NZ",  "ADV",   # Nueva Zelanda
+  #  "NOR",  "NO",  "ADV",   # Noruega
     "SWE",  "SE",  "ADV",   # Suecia
+    "DEU", "DE", "ADV", # Alemania
+    "FRA", "FR", "ADV", # Francia
+    "GBR", "GB", "ADV", # Gran Bretaña
+    "JPN", "JP", "ADV", # Japón
+    "CAN", "CA", "ADV", # Canada
+    "CHE", "CH", "ADV", # Suiza
+    "NLD", "NL", "ADV", # Holanda
+  #  "SGP", "SG", "ADV", # Singapur
+    "USA", "US", "ADV", # Estados Unidos
   )
   
   # ── Queries: combinaciones posición × sector ──────────────────────────────────

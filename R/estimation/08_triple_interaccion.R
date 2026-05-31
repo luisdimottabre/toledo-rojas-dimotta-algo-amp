@@ -38,7 +38,7 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                   show_col_types = FALSE) %>%
   mutate(
     # Variable dependiente en USD bn para coeficientes legibles
-    Y = portfolio_equity_usd / 1e9,
+    Y = portfolio_equity_usd_q / 1e9,
     
     # Shock monetario: negado para convención estándar (positivo = expansivo)
     # Verificado empíricamente: 2020Q1 = -0.474 → emergencia Fed → expansivo

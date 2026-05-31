@@ -35,7 +35,7 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
       # Índice de tiempo para efectos fijos de período
       period_id = as.integer(factor(paste0(year, "-Q", quarter))),
       # Y en miles de millones para coeficientes legibles
-      Y = portfolio_equity_usd / 1e9,
+      Y = portfolio_equity_usd_q / 1e9,
       # NOTA: r_t_hf está en convención "negativo = expansivo, positivo = contractivo"
       # (2020Q1 = -0.474 refleja los recortes de emergencia de la Fed)
       # Se niega para que positivo = expansivo, consistente con la interpretación
@@ -208,7 +208,7 @@ p_mfx_speed <- ggplot(mfx_df, aes(x = A, y = mfx)) +
   theme_minimal(base_size = 12) +
   theme(plot.title = element_text(face = "bold"))
 
-ggsave(file.path(FIGURES_DIR, "mfx_speed.png"),
+ggsave(file.path(FIGURES_DIR, "mfx_speed_v2.png"),
        p_mfx_speed, width = 8, height = 5, dpi = 150)
 
 message("Gráfico guardado: reports/figures/mfx_speed.png")
@@ -257,7 +257,7 @@ p_mfx_herding <- ggplot(mfx_df3, aes(x = A, y = mfx)) +
   theme_minimal(base_size = 12) +
   theme(plot.title = element_text(face = "bold"))
 
-ggsave(file.path(FIGURES_DIR, "mfx_herding.png"),
+ggsave(file.path(FIGURES_DIR, "mfx_herding_v2.png"),
        p_mfx_herding, width = 8, height = 5, dpi = 150)
 
 message("Gráfico guardado: reports/figures/mfx_herding.png")
@@ -336,9 +336,9 @@ tabla_regimenes <- modelsummary(
   )
 
 gtsave(tabla_regimenes,
-       here("reports", "figures", "tabla_regimenes.png"))
+       here("reports", "figures", "tabla_regimenes_v2.png"))
 
-message("Guardada: reports/figures/tabla_regimenes.png")
+message("Guardada: reports/figures/tabla_regimenes_v2.png")
 
 
 # Tabla en formato gt (HTML/PDF friendly)
@@ -381,5 +381,5 @@ tabla <- modelsummary(
      M6–M7: proxies construidas sobre flujos netos (assets − liabilities)."
   )
 
-gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v3.png"))
+gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v4.png"))
 

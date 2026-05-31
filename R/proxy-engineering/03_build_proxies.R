@@ -23,7 +23,7 @@ ROLLING_WINDOW <- 8   # 8 trimestres = 2 años
 
 # ── 1. Cargar panel master ────────────────────────────────────────────────────
 
-panel <- read_csv(file.path(DATA_PROC, "panel_master.csv"),
+panel <- read_csv(file.path(DATA_PROC, "panel_master_extended.csv"),
                   show_col_types = FALSE)
 
 message("Panel cargado: ", nrow(panel), " filas × ", ncol(panel), " columnas")
