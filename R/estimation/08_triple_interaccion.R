@@ -36,6 +36,7 @@ FIGURES_DIR <- here("reports", "figures")
 
 panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                   show_col_types = FALSE) %>%
+  filter(country_group == "EME") %>%
   mutate(
     # Variable dependiente en USD bn para coeficientes legibles
     Y = portfolio_equity_usd_q / 1e9,

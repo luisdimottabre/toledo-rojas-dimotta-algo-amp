@@ -47,7 +47,8 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
       inter_speed_net      = r_t * A_speed_net_lag1,    # nuevo
       inter_herding_net    = r_t * A_herding_net_lag1
     ) %>%
-  filter(!is.na(Y), !is.na(r_t))
+  filter(country_group == "EME", !is.na(Y), !is.na(r_t))
+
   
 message("Obs disponibles para estimación: ", nrow(panel))
 message("Países: ", n_distinct(panel$iso3c))
@@ -327,7 +328,7 @@ tabla_regimenes <- modelsummary(
   ) %>%
   tab_source_note(
     "SE clusterizados a nivel país. FE de país en todos los modelos.
-     Crisis = 2008, 2009, 2020, 2021. Positivo = contractivo en r_t."
+     Crisis = 2008, 2009, 2020, 2021. Positivo = expansivo en r_t."
   ) %>%
   tab_footnote(
     footnote = "La insignificancia full-sample refleja heterogeneidad de signo entre regímenes, 
@@ -383,3 +384,30 @@ tabla <- modelsummary(
 
 gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v4.png"))
 
+# Verificar cobertura de proxies por grupo
+panel |>
+  group_by(country_group) |>
+  summarise(
+    n          = n(),
+    na_speed   = mean(is.na(A_speed_lag1)),
+    na_herding = mean(is.na(A_herding_lag1)),
+    mean_speed = mean(A_speed_lag1, na.rm=TRUE),
+    mean_Y     = mean(Y, na.rm=TRUE)
+  )
+
+# Añadir al 05_panel_estimation.R
+panel_eme_only <- panel |> filter(country_group == "EME")
+
+m2_eme <- feols(Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
+                data = panel_eme_only, cluster = ~iso3c)
+
+m3_eme <- feols(Y ~ r_t + A_herding_lag1 + inter_herding | iso3c,
+                data = panel_eme_only, cluster = ~iso3c)
+
+etable(m2, m2_eme, m3, m3_eme,
+       headers = c("Full (30)", "EME-only (19)", "Full (30)", "EME-only (19)"))
+
+panel <- panel |> mutate(r_t_cbi = -jk_CBI_med)
+
+m2_cbi <- feols(Y ~ r_t_cbi + A_speed_lag1 + r_t_cbi:A_speed_lag1 | iso3c,
+                data = panel, cluster = ~iso3c)

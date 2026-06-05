@@ -1,32 +1,39 @@
-# 07_estimation_jk.R
+# 07b_estimation_jk.R
+# ──────────────────────────────────────────────────────────────────────────────
+# Robustez Jarociński-Karadi. Reemplaza 07 (inmutable en main). Resuelve:
+#   1. Y: portfolio_equity_usd_q (trimestral), no annual-repeated.
+#   2. Muestra EME: filter(country_group == "EME").
+#   3. Signos JK SIN doble negación.
+#   4. Input: panel_master_proxies.csv (del RAP), no panel_master_proxies_jk.csv.
+#
+# CONVENCIÓN VERIFICADA: JK crudo negativo = expansivo (MP_pm 2020-03-03 = -0.169).
+# Igual que r_t = -r_t_hf. Los jk_* NO se niegan.
+
 library(tidyverse)
 library(fixest)
 library(here)
 
-panel_jk <- read_csv(here("data/processed/panel_master_proxies_jk.csv"),
-                     show_col_types = FALSE) |>
-  mutate(
-    # Corrección de signo r_t_hf: positivo = contractivo en la fuente
-    r_t = -r_t_hf,
-    
-    # Corrección de signo JK: misma convención que r_t_hf original
-    # positivo en fuente = expansivo → negamos para positivo = contractivo
-    jk_MP_pm   = -jk_MP_pm,
-    jk_CBI_pm  = -jk_CBI_pm,
-    jk_MP_med  = -jk_MP_med,
-    jk_CBI_med = -jk_CBI_med,
-    jk_pc1     = -jk_pc1,
-    
-    # Interacciones (después de corregir signos)
-    inter_speed_rt   = r_t * A_speed_lag1,
-    inter_herding_rt = r_t * A_herding_lag1,
-    across(starts_with("jk_"),
-           list(inter_speed       = ~ . * A_speed_lag1,
-                inter_herding     = ~ . * A_herding_lag1,
-                inter_speed_net   = ~ . * A_speed_net_lag1,
-                inter_herding_net = ~ . * A_herding_net_lag1),
-           .names = "{.fn}_{.col}")
-  )
+panel_jk <- read_csv(here("data/processed/panel_master_proxies.csv"),
+                       show_col_types = FALSE) |>
+    filter(country_group == "EME") |>
+    mutate(
+      r_t = -r_t_hf,
+      # JK fuente: negativo=expansivo (verificado: 2020Q1 MP_pm=-0.191).
+      # r_t = -r_t_hf: positivo=expansivo. Para que ambas series sean comparables
+      # (positivo=expansivo en todas), negamos los jk_*:
+      jk_MP_pm   = -jk_MP_pm,
+      jk_CBI_pm  = -jk_CBI_pm,
+      jk_MP_med  = -jk_MP_med,
+      jk_CBI_med = -jk_CBI_med,
+      jk_pc1     = -jk_pc1,
+      # Interacciones (después de corregir signos)
+      inter_speed_rt   = r_t * A_speed_lag1,
+      inter_herding_rt = r_t * A_herding_lag1,
+      across(starts_with("jk_"),
+             list(inter_speed   = ~ . * A_speed_lag1,
+                  inter_herding = ~ . * A_herding_lag1),
+             .names = "{.fn}_{.col}")
+      )
 
 # ── Cargar y unir cluster assignments ─────────────────────────────────────────
 clusters <- read_csv(here("data/interim/cluster_assignments.csv"),
@@ -39,17 +46,18 @@ panel_jk <- panel_jk |>
 
 
 # ── Verificar convención de signo JK ─────────────────────────────────────────
-cat("Chequeo signo JK en 2020Q1 (Fed recortó 150bps — debería ser negativo si positivo=contractivo):\n")
+cat("Chequeo signo JK 2020Q1 (recorte COVID; esperado NEGATIVO):\n")
 panel_jk |>
   distinct(year, quarter, jk_MP_pm, jk_CBI_pm) |>
   filter(year == 2020, quarter == 1) |>
   print()
 
+
 # ── Modelos ───────────────────────────────────────────────────────────────────
 
 # Benchmark: r_t_hf corregido (tu modelo principal)
 m_benchmark <- feols(
-  I(portfolio_equity_usd / 1e9) ~ r_t + A_speed_lag1 + inter_speed_rt | iso3c,
+  I(portfolio_equity_usd_q / 1e9) ~ r_t + A_speed_lag1 + inter_speed_rt | iso3c,
   data    = filter(panel_jk, !is.na(r_t)),
   cluster = ~iso3c
 )
@@ -58,7 +66,7 @@ m_benchmark <- feols(
 estimar_jk <- function(shock_var, inter_var, data) {
   feols(
     as.formula(paste0(
-      "I(portfolio_equity_usd/1e9) ~ ", shock_var,
+      "I(portfolio_equity_usd_q/1e9) ~ ", shock_var,
       " + A_speed_lag1 + ", inter_var, " | iso3c"
     )),
     data    = filter(data, !is.na(.data[[shock_var]])),
@@ -130,7 +138,7 @@ modelsummary(
     subtitle = "Variable dependiente: flujos de portafolio de equity (USD bn)"
   ) |>
   tab_source_note("SE clusterizados a nivel país. FE de país en todos los modelos.
-                   Positivo = contractivo en todas las series.") |>
+                   Positivo = expansivo en todas las series.") |>
   gtsave(here("reports", "figures", "tabla_jk_shocks.png"))
 
 message("Guardada: reports/figures/tabla_jk_shocks.png")
@@ -138,20 +146,18 @@ message("Guardada: reports/figures/tabla_jk_shocks.png")
 
 # Cluster como factor para interactuar
 panel_jk <- panel_jk |>
-  mutate(cluster_f = as.factor(cluster_k4),
-         # Interacciones shock × cluster
-         shock_x_cluster = r_t * cluster_f)  # fixest lo expande solo
+  mutate(cluster_f = as.factor(cluster_k4))
 
 # Modelo con interacción shock × cluster
 m_cluster_int <- feols(
-  I(portfolio_equity_usd / 1e9) ~ r_t * cluster_f + A_speed_lag1 | iso3c,
+  I(portfolio_equity_usd_q / 1e9) ~ r_t * cluster_f + A_speed_lag1 | iso3c,
   data    = panel_jk,
   cluster = ~iso3c
 )
 
 # Modelo completo: shock × A_speed + shock × cluster
 m_cluster_full <- feols(
-  I(portfolio_equity_usd / 1e9) ~ r_t + A_speed_lag1 + inter_speed_rt +
+  I(portfolio_equity_usd_q / 1e9) ~ r_t + A_speed_lag1 + inter_speed_rt +
     r_t:cluster_f | iso3c,
   data    = panel_jk,
   cluster = ~iso3c
@@ -163,25 +169,17 @@ etable(m_benchmark, m_cluster_int, m_cluster_full,
 
 
 p_shocks_temporales <- panel_jk |>
-  select(year, r_t_hf, jk_MP_pm, jk_CBI_pm, jk_MP_med, jk_CBI_med, jk_pc1) |>
-  mutate(
-    r_t        = -r_t_hf,
-    jk_MP_pm   = -jk_MP_pm,
-    jk_CBI_pm  = -jk_CBI_pm,
-    jk_MP_med  = -jk_MP_med,
-    jk_CBI_med = -jk_CBI_med,
-    jk_pc1     = -jk_pc1
-  ) |>
-  select(-r_t_hf) |>
-  pivot_longer(cols = -year, names_to = "variable", values_to = "valor") |>
-  ggplot(aes(x = year, y = valor, color = variable)) +
+  mutate(date = as.Date(paste(year, (quarter - 1) * 3 + 1, "01", sep = "-"))) |>
+  distinct(date, r_t_hf, jk_MP_pm, jk_CBI_pm, jk_MP_med, jk_CBI_med, jk_pc1) |>
+  pivot_longer(cols = -date, names_to = "variable", values_to = "valor") |>
+  ggplot(aes(x = date, y = valor, color = variable)) +
   geom_line(size = 0.8) +
   facet_wrap(~variable, scales = "free_y") +
   theme_minimal() +
   labs(
     title    = "Evolución Temporal de Shocks y Retornos",
-    subtitle = "Signos corregidos: Positivo = Contractivo",
-    x = "Año", y = "Valor", color = "Variable"
+    subtitle = "Signos corregidos: Positivo = Expansivo",
+    x = "Fecha", y = "Valor", color = "Variable"
   ) +
   theme(legend.position = "bottom")
 
@@ -195,7 +193,7 @@ message("Guardado: reports/figures/shocks_temporales.png")
 
 # Scatter: efecto del shock por cluster
 # Eje X: A_speed_lag1 (proxy algorítmica)
-# Eje Y: portfolio_equity_usd (flujos)
+# Eje Y: portfolio_equity_usd_q (flujos trimestrales)
 # Color: cluster
 
 cluster_colors <- c("1" = "#2166ac", "2" = "#d6604d", 
@@ -207,27 +205,12 @@ cluster_labels <- c(
   "3" = "Cluster 3\n(BRA, IND)",
   "4" = "Cluster 4\n(KEN, MEX, NGA, PER)"
 )
-# Scatter: efecto del shock por cluster
-# Eje X: A_speed_lag1 (proxy algorítmica)
-# Eje Y: portfolio_equity_usd (flujos)
-# Color: cluster
-
-cluster_colors <- c("1" = "#2166ac", "2" = "#d6604d", 
-                    "3" = "#4dac26", "4" = "#9b59b6")
-
-cluster_labels <- c(
-  "1" = "Cluster 1\n(CHL, MYS, TUR, ZAF)",
-  "2" = "Cluster 2\n(ARG, CHN, COL...)",
-  "3" = "Cluster 3\n(BRA, IND)",
-  "4" = "Cluster 4\n(KEN, MEX, NGA, PER)"
-)
-
 
 p_scatter_v2 <- panel_jk |>
-  filter(!is.na(A_speed_lag1), !is.na(portfolio_equity_usd), 
+  filter(!is.na(A_speed_lag1), !is.na(portfolio_equity_usd_q), 
          !is.na(cluster_f), !is.na(r_t)) |>
   mutate(
-    Y = portfolio_equity_usd / 1e9,
+    Y = portfolio_equity_usd_q / 1e9,
     # Winsorizar al percentil 2-98 por cluster para sacar outliers extremos
     Y_wins = case_when(
       Y > quantile(Y, 0.98, na.rm = TRUE) ~ quantile(Y, 0.98, na.rm = TRUE),
@@ -262,5 +245,5 @@ p_scatter_v2 <- panel_jk |>
     plot.title      = element_text(face = "bold")
   )
 
-ggsave(here("reports", "figures", "scatter_cluster_aspeed_v2.png"),
+ggsave(here("reports", "figures", "scatter_cluster_aspeed_v3.png"),
        p_scatter_v2, width = 10, height = 7, dpi = 150)

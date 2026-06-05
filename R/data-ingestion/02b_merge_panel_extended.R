@@ -267,6 +267,40 @@ message(glue("\n  Panel extendido: {nrow(panel_extended)} filas × {ncol(panel_e
 message(glue("  Países: {n_distinct(panel_extended$iso3c)} ",
              "({sum(ALL_MODEL %in% unique(panel_extended$iso3c))} de {length(ALL_MODEL)} esperados)"))
 
+# =============================================================================
+# 4b. JOIN SHOCKS JK (resuelve STOP del Analysis Contract)
+#     CONVENCIÓN VERIFICADA: negativo = expansivo (2008-12-16 MP_pm = -0.25,
+#     recorte de emergencia). MISMA convención que r_t corregido (= -r_t_hf).
+#     => NO re-negar estas series en 07_estimation_jk.R.
+#     Nombres de columna IDÉNTICOS a los de 03c para no romper 07.
+# =============================================================================
+
+message("\n── Bloque JK: integrando shocks Jarociński-Karadi ──")
+
+jk_quarterly <- read_csv(here("data", "raw", "shocks_fed_jk_t.csv"),
+                         show_col_types = FALSE) |>
+  mutate(
+    date    = as.Date(start),
+    year    = lubridate::year(date),
+    quarter = lubridate::quarter(date)
+  ) |>
+  group_by(year, quarter) |>
+  summarise(
+    jk_MP_pm   = sum(MP_pm,      na.rm = TRUE),
+    jk_CBI_pm  = sum(CBI_pm,     na.rm = TRUE),
+    jk_MP_med  = sum(MP_median,  na.rm = TRUE),
+    jk_CBI_med = sum(CBI_median, na.rm = TRUE),
+    jk_pc1     = sum(pc1,        na.rm = TRUE),
+    n_fomc     = n(),
+    .groups    = "drop"
+  )
+
+panel_extended <- panel_extended |>
+  left_join(jk_quarterly, by = c("year", "quarter"))
+
+message(glue("  JK: obs con jk_MP_pm no-NA: {sum(!is.na(panel_extended$jk_MP_pm))}"))
+message(glue("  JK: rango cubierto {min(panel_extended$year[!is.na(panel_extended$jk_MP_pm)])}",
+             "–{max(panel_extended$year[!is.na(panel_extended$jk_MP_pm)])}"))
 
 # =============================================================================
 # 5. DIAGNÓSTICOS

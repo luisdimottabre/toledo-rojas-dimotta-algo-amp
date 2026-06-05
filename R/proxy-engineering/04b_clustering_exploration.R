@@ -106,7 +106,7 @@ km4 <- kmeans(features_matrix, centers = 4, nstart = 50, iter.max = 100)
 country_features <- country_features %>%
   mutate(cluster_k4 = as.factor(km4$cluster))
 
-message("\n=== Asignación de clusters (k=3) ===")
+message("\n=== Asignación de clusters (k=4) ===")
 print(country_features %>% select(iso3c, cluster_k4) %>% arrange(cluster_k4))
 
 # ── 5. Caracterización de clusters ───────────────────────────────────────────
