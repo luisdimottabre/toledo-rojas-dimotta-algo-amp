@@ -120,12 +120,15 @@ m7 <- feols(
 #  cluster = ~iso3c
 #)
 
-# M9 — Interacción shock × cluster (¿amplifica más un cluster específico?)
-m9 <- feols(
-  Y ~ r_t + A_speed_lag1 + inter_speed + r_t:cluster_f | iso3c,
-  data    = panel,
-  cluster = ~iso3c
-)
+# M9 — Interacción shock × cluster
+# DESACTIVADO: cluster definido sobre 30 países (incluye AEs) → los centroides
+# están influenciados por AEs, violando §1.2 del Contrato. El cluster es
+# solo descriptivo (scatter); no entra como regresor.
+#m9 <- feols(
+#  Y ~ r_t + A_speed_lag1 + inter_speed + r_t:cluster_f | iso3c,
+#  data    = panel,
+#  cluster = ~iso3c
+#)
 # ── 3. Tabla de resultados ────────────────────────────────────────────────────
   
 message("\n=== RESULTADOS DE ESTIMACIÓN ===")
@@ -209,7 +212,7 @@ p_mfx_speed <- ggplot(mfx_df, aes(x = A, y = mfx)) +
   theme_minimal(base_size = 12) +
   theme(plot.title = element_text(face = "bold"))
 
-ggsave(file.path(FIGURES_DIR, "mfx_speed_v2.png"),
+ggsave(file.path(FIGURES_DIR, "05_mfx_speed.png"),
        p_mfx_speed, width = 8, height = 5, dpi = 150)
 
 message("Gráfico guardado: reports/figures/mfx_speed.png")
@@ -258,7 +261,7 @@ p_mfx_herding <- ggplot(mfx_df3, aes(x = A, y = mfx)) +
   theme_minimal(base_size = 12) +
   theme(plot.title = element_text(face = "bold"))
 
-ggsave(file.path(FIGURES_DIR, "mfx_herding_v2.png"),
+ggsave(file.path(FIGURES_DIR, "05_mfx_herding.png"),
        p_mfx_herding, width = 8, height = 5, dpi = 150)
 
 message("Gráfico guardado: reports/figures/mfx_herding.png")
@@ -286,7 +289,7 @@ etable(m2, m_placebo,
 
 # ── 6. Análisis por régimen (crisis vs normal) ────────────────────────────────
 panel_crisis <- panel %>%
-  mutate(crisis = year %in% c(2008, 2009, 2020, 2021))
+  mutate(crisis = vix > 30)
 
 m_crisis <- feols(
   Y ~ r_t + A_speed_lag1 + inter_speed | iso3c,
@@ -310,7 +313,7 @@ etable(m_crisis, m_normal,
 
 tabla_regimenes <- modelsummary(
   list(
-    "Crisis (2008-09, 2020-21)" = m_crisis,
+    "Crisis (VIX>30)"           = m_crisis,
     "Períodos normales"         = m_normal
   ),
   coef_rename = c(
@@ -328,7 +331,7 @@ tabla_regimenes <- modelsummary(
   ) %>%
   tab_source_note(
     "SE clusterizados a nivel país. FE de país en todos los modelos.
-     Crisis = 2008, 2009, 2020, 2021. Positivo = expansivo en r_t."
+     Crisis = VIX>30 (estrés financiero global). Positivo = expansivo en r_t."
   ) %>%
   tab_footnote(
     footnote = "La insignificancia full-sample refleja heterogeneidad de signo entre regímenes, 
@@ -337,7 +340,7 @@ tabla_regimenes <- modelsummary(
   )
 
 gtsave(tabla_regimenes,
-       here("reports", "figures", "tabla_regimenes_v2.png"))
+       here("reports", "figures", "05_tabla_regimenes.png"))
 
 message("Guardada: reports/figures/tabla_regimenes_v2.png")
 
@@ -353,7 +356,7 @@ tabla <- modelsummary(
     "M6 — Speed neto"     = m6,
     "M7 — Herding neto"   = m7,
     #"M8 — FE cluster"     = m8,
-    "M9 — Shock×cluster"  = m9
+    #"M9 — Shock×cluster"  = m9   # desactivado: ver comentario M9 arriba
   ),
   coef_rename = c(
     "r_t"                  = "Shock MP (r_t_hf)",
@@ -382,7 +385,7 @@ tabla <- modelsummary(
      M6–M7: proxies construidas sobre flujos netos (assets − liabilities)."
   )
 
-gtsave(tabla, here("reports", "figures", "tabla_estimaciones_v4.png"))
+gtsave(tabla, here("reports", "figures", "05_tabla_estimaciones.png"))
 
 # Verificar cobertura de proxies por grupo
 panel |>

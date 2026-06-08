@@ -1,5 +1,5 @@
 # =============================================================================
-# 05_clustering_exploration.R
+# 04b_clustering_exploration.R
 # Análisis de clustering sobre proxies BIS
 # Objetivo: detectar patrones de herding y velocidad de ajuste por tipo de país
 #
@@ -91,7 +91,7 @@ p_silhouette <- fviz_nbclust(
   labs(title = "Silhouette — número óptimo de clusters") +
   theme_minimal(base_size = 11)
 
-ggsave(file.path(FIGURES_DIR, "cluster_optimal_k.png"),
+ggsave(file.path(FIGURES_DIR, "04b_fig_cluster_optimal_k.png"),
        p_elbow + p_silhouette,
        width = 12, height = 5, dpi = 150)
 
@@ -148,7 +148,7 @@ p_pca <- fviz_cluster(
   ) +
   theme_minimal(base_size = 11)
 
-ggsave(file.path(FIGURES_DIR, "cluster_pca_biplot.png"),
+ggsave(file.path(FIGURES_DIR, "04b_fig_cluster_pca_biplot.png"),
        p_pca, width = 9, height = 6, dpi = 150)
 
 # 6b. Scatter herding vs velocidad coloreado por cluster
@@ -174,7 +174,7 @@ p_scatter <- country_features %>%
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
 
-ggsave(file.path(FIGURES_DIR, "cluster_scatter_herding_speed.png"),
+ggsave(file.path(FIGURES_DIR, "04b_fig_cluster_scatter.png"),
        p_scatter, width = 9, height = 6, dpi = 150)
 
 # 6c. Evolución temporal del herding por cluster
@@ -204,7 +204,7 @@ p_temporal <- panel_con_cluster %>%
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
 
-ggsave(file.path(FIGURES_DIR, "cluster_herding_temporal.png"),
+ggsave(file.path(FIGURES_DIR, "04b_fig_cluster_herding_temporal.png"),
        p_temporal, width = 10, height = 5, dpi = 150)
 
 message("Gráficos guardados: cluster_pca_biplot.png, cluster_scatter_herding_speed.png,")

@@ -46,7 +46,7 @@ panel_jk <- panel_jk |>
 
 
 # ── Verificar convención de signo JK ─────────────────────────────────────────
-cat("Chequeo signo JK 2020Q1 (recorte COVID; esperado NEGATIVO):\n")
+cat("Chequeo signo JK 2020Q1 (recorte COVID; esperado POSITIVO):\n")
 panel_jk |>
   distinct(year, quarter, jk_MP_pm, jk_CBI_pm) |>
   filter(year == 2020, quarter == 1) |>
@@ -139,33 +139,33 @@ modelsummary(
   ) |>
   tab_source_note("SE clusterizados a nivel país. FE de país en todos los modelos.
                    Positivo = expansivo en todas las series.") |>
-  gtsave(here("reports", "figures", "tabla_jk_shocks.png"))
+  gtsave(here("reports", "figures", "07b_tabla_jk_shocks.png"))
 
 message("Guardada: reports/figures/tabla_jk_shocks.png")
 
 
-# Cluster como factor para interactuar
+# Cluster como factor — solo para visualizaciones descriptivas (scatter)
+# Los modelos m_cluster_int y m_cluster_full están DESACTIVADOS:
+# el cluster fue construido sobre 30 países (incluye AEs), los centroides
+# están influenciados por AEs → r_t:cluster_f no es interpretable en EME-only.
+# El cluster es solo descriptivo; ver scatter abajo.
 panel_jk <- panel_jk |>
   mutate(cluster_f = as.factor(cluster_k4))
 
-# Modelo con interacción shock × cluster
-m_cluster_int <- feols(
-  I(portfolio_equity_usd_q / 1e9) ~ r_t * cluster_f + A_speed_lag1 | iso3c,
-  data    = panel_jk,
-  cluster = ~iso3c
-)
-
-# Modelo completo: shock × A_speed + shock × cluster
-m_cluster_full <- feols(
-  I(portfolio_equity_usd_q / 1e9) ~ r_t + A_speed_lag1 + inter_speed_rt +
-    r_t:cluster_f | iso3c,
-  data    = panel_jk,
-  cluster = ~iso3c
-)
-
-etable(m_benchmark, m_cluster_int, m_cluster_full,
-       headers = c("Benchmark", "Shock × Cluster", "Ambos"),
-       fitstat = c("n", "r2"), tex = FALSE)
+#m_cluster_int <- feols(
+#  I(portfolio_equity_usd_q / 1e9) ~ r_t * cluster_f + A_speed_lag1 | iso3c,
+#  data    = panel_jk,
+#  cluster = ~iso3c
+#)
+#m_cluster_full <- feols(
+#  I(portfolio_equity_usd_q / 1e9) ~ r_t + A_speed_lag1 + inter_speed_rt +
+#    r_t:cluster_f | iso3c,
+#  data    = panel_jk,
+#  cluster = ~iso3c
+#)
+#etable(m_benchmark, m_cluster_int, m_cluster_full,
+#       headers = c("Benchmark", "Shock × Cluster", "Ambos"),
+#       fitstat = c("n", "r2"), tex = FALSE)
 
 
 p_shocks_temporales <- panel_jk |>
@@ -184,7 +184,7 @@ p_shocks_temporales <- panel_jk |>
   theme(legend.position = "bottom")
 
 ggsave(
-  filename = here("reports", "figures", "shocks_temporales.png"),
+  filename = here("reports", "figures", "07b_fig_shocks_temporales.png"),
   plot     = p_shocks_temporales,
   width    = 12, height = 7, dpi = 150
 )
@@ -245,5 +245,5 @@ p_scatter_v2 <- panel_jk |>
     plot.title      = element_text(face = "bold")
   )
 
-ggsave(here("reports", "figures", "scatter_cluster_aspeed_v3.png"),
+ggsave(here("reports", "figures", "07b_fig_scatter_aspeed.png"),
        p_scatter_v2, width = 10, height = 7, dpi = 150)

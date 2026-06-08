@@ -271,7 +271,6 @@ message(glue("  Países: {n_distinct(panel_extended$iso3c)} ",
 # 4b. JOIN SHOCKS JK (resuelve STOP del Analysis Contract)
 #     CONVENCIÓN VERIFICADA: negativo = expansivo (2008-12-16 MP_pm = -0.25,
 #     recorte de emergencia). MISMA convención que r_t corregido (= -r_t_hf).
-#     => NO re-negar estas series en 07_estimation_jk.R.
 #     Nombres de columna IDÉNTICOS a los de 03c para no romper 07.
 # =============================================================================
 

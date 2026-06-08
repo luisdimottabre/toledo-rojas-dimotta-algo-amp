@@ -1,4 +1,4 @@
-# 06_cluster_characterization.R
+# 04c_cluster_characterization.R
 # Caracterización de clusters con composición sectorial — fuente BIS LBS
 # Input:  data/interim/cluster_assignments.csv
 #         data/interim/lbs_panel_clean.csv    ← reemplaza panel_master_proxies_ext
@@ -72,7 +72,7 @@ p_composicion <- country_flows |>
   theme_minimal(base_size = 12) +
   theme(legend.position = "bottom")
 
-ggsave(here(FIGURES_DIR, "cluster_flow_composition.png"),
+ggsave(here(FIGURES_DIR, "04c_fig_cluster_flow_composition.png"),
        p_composicion, width = 8, height = 5, dpi = 150)
 
 # ── Plot 2: NBFI share por país (todos los 35) ────────────────────────────────
@@ -100,7 +100,7 @@ p_nbfi <- country_flows |>
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
 
-ggsave(here(FIGURES_DIR, "cluster_nbfi_share.png"),
+ggsave(here(FIGURES_DIR, "04c_fig_cluster_nbfi_share.png"),
        p_nbfi, width = 8, height = 7, dpi = 150)
 
 message("Guardados: cluster_flow_composition.png, cluster_nbfi_share.png")

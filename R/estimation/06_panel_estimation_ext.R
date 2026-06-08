@@ -4,7 +4,7 @@
 #
 # Modelo: Y_{it} = a*r_t + b*A_{it-1} + c*(r_t * A_{it-1}) + mu_i + lambda_t + e_{it}
 #
-# Y_{it}  = portfolio_equity_usd (flujos de portafolio de equity)
+# Y_{it}  = portfolio_equity_usd_q (flujos de portafolio de equity)
 # r_t     = mp_shock (sorpresa de política monetaria EE.UU.)
 # A_{it}  = A_speed_lag1 y A_herding_lag1 (proxies algorítmicas rezagadas)
 # c       = coeficiente de amplificación (hipótesis principal)
@@ -25,7 +25,7 @@ panel_ext <- read_csv(file.path(DATA_PROC, "panel_master_proxies_ext.csv"),
   mutate(
     period_id     = as.integer(factor(paste0(year, "-Q", quarter))),
     # Y original (benchmark)
-    Y_equity      = portfolio_equity_usd / 1e9,
+    Y_equity      = portfolio_equity_usd_q / 1e9,
     # Y alternativas work760
     Y_bank        = bank_inflows_760,
     Y_total       = total_inflows_760,

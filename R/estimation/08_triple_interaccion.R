@@ -47,7 +47,7 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
     
     # Dummy de régimen: GFC 2008-09 y COVID 2020-21
     # Consistente con la definición usada en 05_panel_estimation.R sección 6
-    crisis_d = as.integer(year %in% c(2008, 2009, 2020, 2021)),
+    crisis_d = as.integer(vix > 30),
     
     # ── Interacciones dobles ──────────────────────────────────────────────────
     
@@ -74,7 +74,7 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
   filter(!is.na(Y), !is.na(r_t))
 
 message("Obs disponibles: ", nrow(panel))
-message("  Crisis  (2008-09, 2020-21): ", sum(panel$crisis_d == 1))
+message("  Crisis  (VIX>30):           ", sum(panel$crisis_d == 1))
 message("  Normales:                   ", sum(panel$crisis_d == 0))
 message("  A_speed_lag1 no-NA:  ", sum(!is.na(panel$A_speed_lag1)))
 message("  A_herding_lag1 no-NA:", sum(!is.na(panel$A_herding_lag1)))
@@ -169,14 +169,14 @@ tabla_triple <- modelsummary(
   ) %>%
   tab_source_note(
     "SE clusterizados a nivel país. FE de país absorbidos en todos los modelos.
-     Crisis = {2008, 2009, 2020, 2021}. Convención r_t: positivo = expansivo.
+     Crisis = VIX>30 (estrés financiero global). Convención r_t: positivo = expansivo.
      γ (triple interacción) es el test de la hipótesis central: amplificación
      algorítmica condicional al régimen de estrés financiero.
      MT4 incluye pull factors para test de estabilidad de γ."
   )
 
 gtsave(tabla_triple,
-       here("reports", "figures", "tabla_triple_interaction.png"))
+       here("reports", "figures", "08_tabla_triple.png"))
 
 message("Tabla guardada: reports/figures/tabla_triple_interaction.png")
 
@@ -260,7 +260,7 @@ p_mfx_speed <- ggplot(mfx_speed,
   theme(plot.title    = element_text(face = "bold"),
         legend.position = "bottom")
 
-ggsave(file.path(FIGURES_DIR, "mfx_triple_speed.png"),
+ggsave(file.path(FIGURES_DIR, "08_mfx_triple_speed.png"),
        p_mfx_speed, width = 9, height = 5.5, dpi = 150)
 message("Gráfico guardado: reports/figures/mfx_triple_speed.png")
 
@@ -290,7 +290,7 @@ p_mfx_herding <- ggplot(mfx_herding,
   theme(plot.title    = element_text(face = "bold"),
         legend.position = "bottom")
 
-ggsave(file.path(FIGURES_DIR, "mfx_triple_herding.png"),
+ggsave(file.path(FIGURES_DIR, "08_mfx_triple_herding.png"),
        p_mfx_herding, width = 9, height = 5.5, dpi = 150)
 message("Gráfico guardado: reports/figures/mfx_triple_herding.png")
 

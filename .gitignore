@@ -35,6 +35,7 @@ data/raw/
 # Claude
 CLAUDE.local.md
 .claude/
+docs/sessions/
 
 # Mantener estructura con gitkeep
 !data/external/.gitkeep

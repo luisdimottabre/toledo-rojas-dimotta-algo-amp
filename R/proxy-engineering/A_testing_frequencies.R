@@ -24,13 +24,13 @@ FIGURES_DIR <- here("reports", "figures")
 panel_raw <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                       show_col_types = FALSE) %>%
   mutate(
-    Y         = portfolio_equity_usd / 1e9,
+    Y         = portfolio_equity_usd_q / 1e9,
     r_t       = -r_t_hf,
     period_id = factor(paste0(year, "-Q", quarter)),
-    crisis_d  = as.integer(year %in% c(2008, 2009, 2020, 2021))
+    crisis_d  = as.integer(vix > 30)
   )
 
-panel <- panel_raw %>% filter(!is.na(Y), !is.na(r_t))
+panel <- panel_raw %>% filter(!is.na(Y), !is.na(r_t), country_group == "EME")
 
 results <- list()   # acumula todas las filas de la tabla final
 
@@ -276,7 +276,7 @@ tabla_gt <- tabla_df %>%
   )
 
 gtsave(tabla_gt,
-       here("reports", "figures", "tabla_freq_tests.png"))
+       here("reports", "figures", "A_tabla_freq_tests.png"))
 
 message("Tabla guardada: reports/figures/tabla_freq_tests.png")
 message("\nA_testing_frequencies.R completado.")

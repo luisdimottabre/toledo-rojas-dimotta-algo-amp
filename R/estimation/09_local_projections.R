@@ -35,12 +35,12 @@ HORIZONTES <- 0:4   # h en trimestres
 panel_base <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                        show_col_types = FALSE) %>%
   mutate(
-    Y        = portfolio_equity_usd / 1e9,
+    Y        = portfolio_equity_usd_q / 1e9,
     r_t      = -r_t_hf,
-    crisis_d = as.integer(year %in% c(2008, 2009, 2020, 2021)),
+    crisis_d = as.integer(vix > 30),
     inter_speed = r_t * A_speed_lag1
   ) %>%
-  filter(!is.na(Y), !is.na(r_t))
+  filter(!is.na(Y), !is.na(r_t), country_group == "EME")
 
 # Construir leads de Y dentro de cada país
 # CRÍTICO: ordenar por (iso3c, year, quarter) antes de usar lead()
@@ -181,7 +181,7 @@ p_gamma_full <- ggplot(gamma_full, aes(x = h, y = gamma)) +
   theme_minimal(base_size = 12) +
   theme(plot.title = element_text(face = "bold"))
 
-ggsave(file.path(FIGURES_DIR, "lp_gamma_profile.png"),
+ggsave(file.path(FIGURES_DIR, "09_lp_gamma_profile.png"),
        p_gamma_full, width = 8, height = 5, dpi = 150)
 message("Guardado: lp_gamma_profile.png")
 
@@ -210,7 +210,7 @@ p_gamma_regimen <- ggplot(gamma_all,
     subtitle = "γʰ = coef. de r_t × A_speed(t-1) en Y_{i,t+h}  |  IC 90%  |  FE país",
     x        = "Horizonte (trimestres)",
     y        = "γʰ",
-    caption  = "SE clusterizados a nivel país. Crisis = {2008, 2009, 2020, 2021}."
+    caption  = "SE clusterizados a nivel país. Crisis = VIX>30 (estrés financiero global)."
   ) +
   theme_minimal(base_size = 12) +
   theme(
@@ -218,7 +218,7 @@ p_gamma_regimen <- ggplot(gamma_all,
     legend.position = "none"
   )
 
-ggsave(file.path(FIGURES_DIR, "lp_gamma_regimen.png"),
+ggsave(file.path(FIGURES_DIR, "09_lp_gamma_regimen.png"),
        p_gamma_regimen, width = 11, height = 4.5, dpi = 150)
 message("Guardado: lp_gamma_regimen.png")
 
@@ -274,7 +274,7 @@ p_all_coefs <- ggplot(all_coefs_full,
   theme_minimal(base_size = 11) +
   theme(plot.title = element_text(face = "bold"))
 
-ggsave(file.path(FIGURES_DIR, "lp_all_coefs.png"),
+ggsave(file.path(FIGURES_DIR, "09_lp_all_coefs.png"),
        p_all_coefs, width = 11, height = 4, dpi = 150)
 message("Guardado: lp_all_coefs.png")
 

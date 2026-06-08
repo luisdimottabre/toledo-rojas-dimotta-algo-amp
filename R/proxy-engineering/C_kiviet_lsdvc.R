@@ -40,16 +40,16 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                   show_col_types = FALSE) %>%
   arrange(iso3c, year, quarter) %>%
   mutate(
-    Y              = portfolio_equity_usd / 1e9,
+    Y              = portfolio_equity_usd_q / 1e9,
     r_t            = -r_t_hf,
-    crisis_d       = as.integer(year %in% c(2008, 2009, 2020, 2021)),
+    crisis_d       = as.integer(vix > 30),
     inter_speed    = r_t * A_speed_lag1,
     tri_speed      = r_t * A_speed_lag1 * crisis_d,
     A_speed_crisis = A_speed_lag1 * crisis_d,
     r_crisis       = r_t * crisis_d,
     period         = (year - min(year, na.rm = TRUE)) * 4 + quarter
   ) %>%
-  filter(!is.na(Y), !is.na(r_t), !is.na(A_speed_lag1))
+  filter(!is.na(Y), !is.na(r_t), !is.na(A_speed_lag1),  country_group == "EME")
 # NO filtramos por Y_lag aquí: plm() lo maneja internamente
 
 panel_p <- pdata.frame(panel, index = c("iso3c", "period"))
@@ -290,6 +290,6 @@ tabla_gt <- tabla_df %>%
      y N=20 \u226a N\u2192\u221e requerido. Referencia: Judson & Owen (1999, *Economics Letters*)."
   ))
 
-gtsave(tabla_gt, file.path(FIGURES_DIR, "tabla_kiviet.png"))
+gtsave(tabla_gt, file.path(FIGURES_DIR, "C_tabla_kiviet.png"))
 message("\nGuardada: reports/figures/tabla_kiviet.png")
 message("C_kiviet_lsdvc.R completado.")

@@ -43,13 +43,13 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
   arrange(iso3c, year, quarter) %>%
   group_by(iso3c) %>%
   mutate(
-    Y     = portfolio_equity_usd / 1e9,
+    Y     = portfolio_equity_usd_q / 1e9,
     Y_lag = lag(Y, 1)          # Y_{t-1}: una obs perdida por país al inicio
   ) %>%
   ungroup() %>%
   mutate(
     r_t      = -r_t_hf,
-    crisis_d = as.integer(year %in% c(2008, 2009, 2020, 2021)),
+    crisis_d = as.integer(vix > 30),
     
     # Interacciones dobles
     inter_speed   = r_t * A_speed_lag1,
@@ -62,7 +62,7 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
     tri_speed        = r_t * A_speed_lag1   * crisis_d,
     tri_herding      = r_t * A_herding_lag1 * crisis_d
   ) %>%
-  filter(!is.na(Y), !is.na(r_t), !is.na(Y_lag))  # pierde ~20 obs (1 por país)
+  filter(!is.na(Y), !is.na(r_t), !is.na(Y_lag), country_group == "EME")  # pierde ~20 obs (1 por país)
 
 message("Obs con Y_lag disponible: ", nrow(panel))
 message("  (pérdida esperada: ~20 obs, una por país)")
@@ -153,13 +153,12 @@ tabla_dynamic <- modelsummary(
   ) %>%
   tab_source_note(
     "SE clusterizados a nivel país. FE de país absorbidos.
-     Y_{t-1} corrige sesgo por persistencia (autocorrelación = 0.803).
-     Nickell bias ≈ 1/T ≈ 1% con T ≈ 100 — despreciable.
-     Crisis = {2008, 2009, 2020, 2021}. Convención r_t: positivo = expansivo."
+     Y_{t-1}: AR(1) EME con Y_q = 0.35; Nickell bias ≈ 1/T ≈ 1% — despreciable.
+     Crisis = VIX>30 (estrés financiero global). Convención r_t: positivo = expansivo."
   )
 
 gtsave(tabla_dynamic,
-       here("reports", "figures", "tabla_dynamic.png"))
+       here("reports", "figures", "10_tabla_dynamic.png"))
 message("Guardada: tabla_dynamic.png")
 
 
@@ -249,7 +248,7 @@ tabla_gamma <- estabilidad %>%
   )
 
 gtsave(tabla_gamma,
-       here("reports", "figures", "tabla_gamma_stability.png"))
+       here("reports", "figures", "10_tabla_gamma_stability.png"))
 message("Guardada: tabla_gamma_stability.png")
 
 

@@ -26,19 +26,19 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                   show_col_types = FALSE) %>%
   arrange(iso3c, year, quarter) %>%
   group_by(iso3c) %>%
-  mutate(Y_lag = lag(portfolio_equity_usd / 1e9, 1)) %>%
+  mutate(Y_lag = lag(portfolio_equity_usd_q / 1e9, 1)) %>%
   ungroup() %>%
   mutate(
-    Y              = portfolio_equity_usd / 1e9,
+    Y              = portfolio_equity_usd_q / 1e9,
     r_t            = -r_t_hf,
-    crisis_d       = as.integer(year %in% c(2008, 2009, 2020, 2021)),
+    crisis_d       = as.integer(vix > 30),
     inter_speed    = r_t * A_speed_lag1,
     tri_speed      = r_t * A_speed_lag1 * crisis_d,
     A_speed_crisis = A_speed_lag1 * crisis_d,
     r_crisis       = r_t * crisis_d,
     period         = (year - min(year, na.rm = TRUE)) * 4 + quarter
   ) %>%
-  filter(!is.na(Y), !is.na(r_t), !is.na(A_speed_lag1), !is.na(Y_lag))
+  filter(!is.na(Y), !is.na(r_t), !is.na(A_speed_lag1), !is.na(Y_lag), country_group == "EME")
 
 panel_p <- pdata.frame(panel, index = c("iso3c", "period"))
 message("Obs. totales en panel: ", nrow(panel))
@@ -221,7 +221,7 @@ tabla_gt <- tabla_df %>%
      Nickell bias: ρ corrige de 0.852 (FE) a ~0.815 (GMM), Δ = 3.7pp con T≈100."
   )
 
-gtsave(tabla_gt, file.path(FIGURES_DIR, "tabla_fe_vs_gmm.png"))
+gtsave(tabla_gt, file.path(FIGURES_DIR, "B_tabla_fe_vs_gmm.png"))
 message("Guardada: reports/figures/tabla_fe_vs_gmm.png")
 message("B_gmm_table.R completado.")
 

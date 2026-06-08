@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlgoAmp — Analysis Contract Checklist</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --text-muted: #5c5c72;
+      --border: #d6d0c4;
+      --gold: #c89a2e;
+
+      --c1: #1a3a6b;
+      --c1-light: #eaeff7;
+      --c1-tab: #14305a;
+      --c2: #0b4d41;
+      --c2-light: #e5f3f0;
+      --c2-tab: #093d33;
+      --c3: #3d1a6b;
+      --c3-light: #ede8f7;
+      --c3-tab: #310e5c;
+
+      --stop: #b91c1c;
+      --stop-bg: #fef2f2;
+      --stop-border: #fca5a5;
+      --flag: #b45309;
+      --flag-bg: #fffbeb;
+      --flag-border: #fcd34d;
+      --branch: #0369a1;
+      --branch-bg: #e0f2fe;
+      --branch-border: #93c5fd;
+      --ok: #166534;
+      --ok-bg: #f0fdf4;
+      --nota-bg: #f3f4f6;
+      --nota: #374151;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.65;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .site-header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 1.75rem 2.5rem 1.5rem;
+      border-bottom: 3px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .site-header .left .kicker {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+    }
+    .site-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: #fff;
+      margin-bottom: 0.3rem;
+    }
+    .site-header .subtitle {
+      font-size: 12px;
+      color: rgba(255,255,255,0.55);
+      font-weight: 300;
+      font-style: italic;
+    }
+    .header-actions { display: flex; gap: 0.6rem; align-items: center; }
+    .btn-ghost {
+      padding: 0.45rem 0.9rem;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: transparent;
+      color: rgba(255,255,255,0.75);
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ── PROGRESS OVERVIEW ── */
+    .overview {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2.5rem;
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .overview-card {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 150px;
+    }
+    .ov-ring {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    .ov-ring svg { transform: rotate(-90deg); }
+    .ov-ring circle { fill: none; stroke-width: 3.5; }
+    .ov-ring .track { stroke: #e5e7eb; }
+    .ov-ring .fill { stroke-dasharray: 100; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+    .ov-text { line-height: 1.3; }
+    .ov-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+    .ov-count { font-size: 15px; font-weight: 600; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
+
+    /* ── ALERTS BAR ── */
+    .alerts-bar {
+      padding: 0.6rem 2.5rem;
+      background: var(--stop-bg);
+      border-bottom: 1px solid var(--stop-border);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 12px;
+      color: var(--stop);
+      font-weight: 500;
+    }
+    .alerts-bar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--stop); flex-shrink: 0; }
+
+    /* ── TABS ── */
+    .tabs-wrap { position: sticky; top: 0; z-index: 100; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .tabs { display: flex; gap: 0; padding: 0 2.5rem; }
+    .tab-btn {
+      padding: 0.8rem 1.5rem;
+      border: none;
+      background: transparent;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active[data-cond="1"] { color: var(--c1); border-color: var(--c1); }
+    .tab-btn.active[data-cond="2"] { color: var(--c2); border-color: var(--c2); }
+    .tab-btn.active[data-cond="3"] { color: var(--c3); border-color: var(--c3); }
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 0.4rem;
+      background: #e5e7eb;
+      color: #6b7280;
+      transition: all 0.2s;
+    }
+    .tab-btn.active[data-cond="1"] .tab-badge { background: var(--c1-light); color: var(--c1); }
+    .tab-btn.active[data-cond="2"] .tab-badge { background: var(--c2-light); color: var(--c2); }
+    .tab-btn.active[data-cond="3"] .tab-badge { background: var(--c3-light); color: var(--c3); }
+
+    /* ── CONTENT AREA ── */
+    .content { padding: 1.75rem 2.5rem 3rem; max-width: 980px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── CONDITION HEADER ── */
+    .cond-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .cond-number {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .cond-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      line-height: 1.3;
+    }
+    .cond-header .desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      max-width: 640px;
+    }
+
+    /* ── PROGRESS PER SECTION ── */
+    .prog-bar-wrap { margin-bottom: 1.75rem; }
+    .prog-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
+    .prog-track { height: 5px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+    .c1 .prog-fill { background: var(--c1); }
+    .c2 .prog-fill { background: var(--c2); }
+    .c3 .prog-fill { background: var(--c3); }
+
+    /* ── SECTION ── */
+    .section { margin-bottom: 1.75rem; }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 0.75rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .c1 .section-title { background: var(--c1-light); color: var(--c1); }
+    .c2 .section-title { background: var(--c2-light); color: var(--c2); }
+    .c3 .section-title { background: var(--c3-light); color: var(--c3); }
+
+    /* ── CHECK ITEMS ── */
+    .check-list { display: flex; flex-direction: column; gap: 0.35rem; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .check-item:hover { background: #f9f9fb; border-color: var(--border); }
+    .check-item.checked { background: var(--ok-bg); border-color: #86efac; }
+    .check-item.checked .item-text { color: var(--text-muted); text-decoration: none; }
+
+    /* STOP / FLAG items */
+    .check-item.stop-item { border-left: 3px solid var(--stop-border); background: var(--stop-bg); }
+    .check-item.stop-item:hover { background: #fee2e2; }
+    .check-item.flag-item { border-left: 3px solid var(--flag-border); background: var(--flag-bg); }
+    .check-item.flag-item:hover { background: #fef3c7; }
+    .check-item.branch-item { border-left: 3px solid var(--branch-border); background: var(--branch-bg); }
+    .check-item.branch-item:hover { background: #bae6fd; }
+
+    /* CONFIRMED (pipeline already done) */
+    .check-item.confirmed { background: var(--ok-bg); border-left: 3px solid #4ade80; }
+
+    .checkbox {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid #d1d5db;
+      margin-top: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      background: #fff;
+    }
+    .check-item.checked .checkbox { background: var(--ok); border-color: var(--ok); }
+    .check-item.checked .checkbox::after {
+      content: '';
+      width: 10px;
+      height: 6px;
+      border-left: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    .check-item.stop-item .checkbox { border-color: var(--stop); }
+    .check-item.stop-item.checked .checkbox { background: var(--stop); border-color: var(--stop); }
+    .check-item.flag-item .checkbox { border-color: var(--flag); }
+    .check-item.flag-item.checked .checkbox { background: var(--flag); border-color: var(--flag); }
+
+    .item-body { flex: 1; min-width: 0; }
+    .item-id {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-right: 0.4rem;
+    }
+    .item-text { font-size: 13px; line-height: 1.55; color: var(--text); }
+    .item-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      font-style: italic;
+      line-height: 1.4;
+    }
+    .item-code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11.5px;
+      background: rgba(0,0,0,0.05);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      color: var(--text);
+    }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.1rem 0.45rem;
+      border-radius: 3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      margin-left: 0.3rem;
+      vertical-align: middle;
+    }
+    .badge.stop { background: var(--stop-bg); color: var(--stop); border: 1px solid var(--stop-border); }
+    .badge.flag { background: var(--flag-bg); color: var(--flag); border: 1px solid var(--flag-border); }
+    .badge.branch { background: var(--branch-bg); color: var(--branch); border: 1px solid var(--branch-border); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+    .badge.nota { background: var(--nota-bg); color: var(--nota); border: 1px solid #d1d5db; }
+
+    /* ── PRE-COMMIT FIELDS (Condition 3) ── */
+    .form-section { margin-bottom: 1.5rem; }
+    .form-section h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.8rem;
+      color: var(--c3);
+    }
+    .commit-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .commit-table thead th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      background: var(--c3-light);
+      color: var(--c3);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 2px solid var(--c3);
+    }
+    .commit-table tbody td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .commit-table tbody tr:hover td { background: var(--c3-light); }
+    .commit-label { font-weight: 600; color: var(--c3); white-space: nowrap; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+    .commit-template { color: var(--text-muted); font-style: italic; font-size: 12px; line-height: 1.5; }
+    .commit-algoamp { color: var(--text); font-size: 12.5px; line-height: 1.5; }
+
+    .primary-spec {
+      background: var(--c3-light);
+      border: 1px solid #c4b5f0;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      font-size: 13px;
+      margin-bottom: 1rem;
+    }
+    .primary-spec .spec-row { display: flex; gap: 0.75rem; margin-bottom: 0.3rem; }
+    .spec-key {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--c3);
+      min-width: 120px;
+      flex-shrink: 0;
+    }
+    .spec-val { font-size: 12.5px; color: var(--text); }
+
+    /* ── REPORTING COMMITS ── */
+    .reporting-list { display: flex; flex-direction: column; gap: 0.35rem; }
+    .report-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      padding: 0.6rem 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .report-item:hover { background: var(--c3-light); }
+    .report-item.checked { background: var(--ok-bg); border-color: #86efac; }
+
+    /* ── CALLOUT ── */
+    .callout {
+      border-radius: 6px;
+      padding: 0.8rem 1rem;
+      margin: 1rem 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .callout.stop { background: var(--stop-bg); border-left: 4px solid var(--stop); color: #7f1d1d; }
+    .callout.flag { background: var(--flag-bg); border-left: 4px solid var(--flag); color: #78350f; }
+    .callout.info { background: var(--branch-bg); border-left: 4px solid var(--branch); color: #1e3a5f; }
+    .callout strong { font-weight: 600; }
+
+    /* ── FOOTER ── */
+    .site-footer {
+      text-align: center;
+      padding: 1.5rem 2.5rem;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      line-height: 1.7;
+    }
+    .site-footer a { color: var(--c1); text-decoration: none; }
+
+    /* ── PRINT ── */
+    @media print {
+      .tabs-wrap, .header-actions, .alerts-bar { display: none; }
+      .panel { display: block !important; page-break-before: always; }
+      .panel:first-child { page-break-before: avoid; }
+    }
+
+    @media (max-width: 700px) {
+      .site-header, .content, .overview { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .tabs { padding: 0 1.25rem; overflow-x: auto; }
+      .overview { gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="left">
+    <div class="kicker">Analysis Contract · Adaptado de Ashton (2026) · Mayo 2026</div>
+    <h1>AlgoAmp — Contrato de Análisis<br>Pre-Commitment Checklist</h1>
+    <div class="subtitle">Toledo, Montes Rojas &amp; DiMotta · FCE-UBA / UNLP · github.com/luisdimottabre/toledo-rojas-dimotta-algo-amp</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="resetAll()">Reiniciar todo</button>
+    <button class="btn-ghost" onclick="window.print()">Imprimir PDF</button>
+  </div>
+</header>
+
+<!-- STOP ALERT -->
+<div class="alerts-bar" id="globalAlert">
+  <div class="dot"></div>
+  <strong>STOP activo:</strong>&nbsp;Serie JK (<span class="item-code">jk_CBI_median</span>) no integrada en <span class="item-code">02b_merge_panel_extended.R</span>. No proceder a estimación hasta resolver.
+</div>
+
+<!-- PROGRESS OVERVIEW -->
+<div class="overview">
+  <div class="overview-card">
+    <div class="ov-ring">
+      <svg viewBox="0 0 36 36" width="44" height="44">
+        <circle class="track" cx="18" cy="18" r="15.9"/>
+        <circle class="fill" id="ring1" cx="18" cy="18" r="15.9" stroke="#1a3a6b" stroke-dashoffset="100"/>
+      </svg>
+    </div>
+    <div class="ov-text">
+      <div class="ov-label">Condición 1</div>
+      <div class="ov-count" id="cnt1">0/20</div>
+    </div>
+  </div>
+  <div class="overview-card">
+    <div class="ov-ring">
+      <svg viewBox="0 0 36 36" width="44" height="44">
+        <circle class="track" cx="18" cy="18" r="15.9"/>
+        <circle class="fill" id="ring2" cx="18" cy="18" r="15.9" stroke="#0b4d41" stroke-dashoffset="100"/>
+      </svg>
+    </div>
+    <div class="ov-text">
+      <div class="ov-label">Condición 2</div>
+      <div class="ov-count" id="cnt2">0/18</div>
+    </div>
+  </div>
+  <div class="overview-card">
+    <div class="ov-ring">
+      <svg viewBox="0 0 36 36" width="44" height="44">
+        <circle class="track" cx="18" cy="18" r="15.9"/>
+        <circle class="fill" id="ring3" cx="18" cy="18" r="15.9" stroke="#3d1a6b" stroke-dashoffset="100"/>
+      </svg>
+    </div>
+    <div class="ov-text">
+      <div class="ov-label">Condición 3</div>
+      <div class="ov-count" id="cnt3">0/12</div>
+    </div>
+  </div>
+  <div style="margin-left:auto;font-size:11px;color:var(--text-muted);text-align:right;line-height:1.7;">
+    Guardado automáticamente en <code style="font-size:10px">localStorage</code><br>
+    <span id="lastSaved">—</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="tabs">
+    <button class="tab-btn active" data-cond="1" onclick="switchTab(1)">
+      Condición 1 — Contrato Método-Datos
+      <span class="tab-badge" id="tbadge1">—</span>
+    </button>
+    <button class="tab-btn" data-cond="2" onclick="switchTab(2)">
+      Condición 2 — Auditoría de Datos
+      <span class="tab-badge" id="tbadge2">—</span>
+    </button>
+    <button class="tab-btn" data-cond="3" onclick="switchTab(3)">
+      Condición 3 — Pre-Commitment
+      <span class="tab-badge" id="tbadge3">—</span>
+    </button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+<!-- ═══════════════════════════════════════════
+     CONDICIÓN 1: METHOD-DATA CONTRACT
+═══════════════════════════════════════════ -->
+<div class="panel c1 active" id="panel1">
+
+  <div class="cond-header">
+    <div class="cond-number" style="background:var(--c1);">I</div>
+    <div>
+      <h2>Contrato Método-Datos para Panel FE con Interacciones</h2>
+      <div class="desc">Antes de cualquier ejecución: documentar qué requiere el modelo empírico de los datos y de la estrategia de identificación. Cada ítem indica STOP (la estimación no puede proceder), FLAG (requiere análisis de sensibilidad documentado) o BRANCH (derivar a checks adicionales). <strong>Adaptado de Ashton (2026, Apéndice A)</strong> para modelo de efectos fijos con término de interacción.</div>
+    </div>
+  </div>
+
+  <div class="prog-bar-wrap">
+    <div class="prog-label"><span>Progreso Condición 1</span><span id="prog1txt">0 / 20</span></div>
+    <div class="prog-track"><div class="prog-fill" id="prog1" style="width:0%"></div></div>
+  </div>
+
+  <!-- S1 -->
+  <div class="section">
+    <div class="section-title">§1 · Estructura del Panel y Unidad de Observación</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c1_1_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">1.1</span>La unidad de observación está definida en una oración: <strong>país-trimestre (i, t)</strong>, donde <em>i</em> ∈ EME y <em>t</em> ∈ ventana temporal documentada.</div>
+          <div class="item-note">Verificar por inspección directa del panel, no solo por documentación. Confirmar que cada fila del dataset final corresponde a exactamente un par (país, trimestre).</div>
+        </div>
+      </div>
+      <div class="check-item stop-item" onclick="toggle(this)" id="c1_1_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">1.2</span>La especificación <em>base</em> usa exclusivamente EMEs (N = 20 países). <span class="badge stop">STOP</span></div>
+          <div class="item-note">STOP si se incluyen economías avanzadas (AEs) en la muestra base. R² cae de 0.25 (EME-only) a 0.06 (full sample) porque los flujos AE dominan la varianza. AEs solo en robustez vía interacción de grupo (script separado).</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c1_1_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">1.3</span>Los criterios de inclusión/exclusión de países están documentados <em>antes</em> de estimar.</div>
+          <div class="item-note">Documentar qué 20 EMEs se incluyen y por qué. Los criterios no pueden modificarse tras ver resultados.</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c1_1_4">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">1.4</span>El balance del panel está verificado. El patrón de observaciones faltantes es aleatorio. <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG si el missingness correlaciona con r_t (shocks de política monetaria) o con A_{it-1} (proxies algorítmicas). Eso indicaría attrition sistemático que amenaza la exogeneidad estricta.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c1_1_5">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">1.5</span>La ventana temporal está definida ex ante y es uniforme entre todas las fuentes de datos (BIS, IMF BOP, WEO, JK).</div>
+          <div class="item-note">Documentar inicio y fin exactos por fuente. Cualquier recorte de muestra por disponibilidad de datos debe decidirse antes de ver resultados.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 -->
+  <div class="section">
+    <div class="section-title">§2 · Estrategia de Identificación y Exogeneidad del Shock</div>
+    <div class="check-list">
+      <div class="check-item stop-item" onclick="toggle(this)" id="c1_2_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">2.1</span>r_t proviene de una sorpresa de alta frecuencia (USMPD/Acosta et al. 2025 o descomposición JK). <span class="badge stop">STOP</span></div>
+          <div class="item-note">STOP si r_t incluye cualquier componente endógeno a flujos de portafolio EME. La ventana HF (minutos alrededor del FOMC) es lo que garantiza la exogeneidad. No usar cambios en la tasa efectiva u otras medidas de baja frecuencia como variable principal.</div>
+        </div>
+      </div>
+      <div class="check-item stop-item" onclick="toggle(this)" id="c1_2_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">2.2</span>La convención de signos de r_t está verificada empíricamente: r_t negativo = política expansiva. <span class="badge stop">STOP</span></div>
+          <div class="item-note">Verificado: valor de 2020Q1 coincide con recortes de emergencia del Fed → r_t fuertemente negativo ese trimestre. Documentar esta validación en el script de preparación. STOP si la convención no está verificada antes de interpretar coeficientes.</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c1_2_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">2.3</span>Se documenta qué shock se usa en cada especificación: MP puro vs. CBI (Jarociński-Karadi). <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG si se mezclan sin justificación. Los shocks CBI producen coeficientes 3–4× mayores que MP puros — replicando el hallazgo central de Toledo (2024). Reportar ambos separadamente en la tabla principal. El ratio CBI/MP &lt; 1 sería una anomalía que requiere investigación antes de interpretar.</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c1_2_4">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">2.4</span>A_{it-1} está rezagado un período para abordar simultaneidad. <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG si se usa A_{it} contemporáneo sin instrumento válido. El rezago único es la justificación estándar; documentar que no hay razón para rezagos adicionales o para no rezagar.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 -->
+  <div class="section">
+    <div class="section-title">§3 · Especificación del Modelo</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c1_3_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">3.1</span>El modelo base está formalizado antes de estimar:</div>
+          <div class="item-note" style="font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:12px;margin-top:0.4rem;padding:0.4rem 0.6rem;background:rgba(0,0,0,0.04);border-radius:4px;">Y<sub>it</sub> = a·r<sub>t</sub> + b·A<sub>it-1</sub> + c·(r<sub>t</sub> × A<sub>it-1</sub>) + controles<sub>it</sub> + μ<sub>i</sub> + ε<sub>it</sub></div>
+          <div class="item-note">Donde μ_i = efectos fijos de país, r_t = shock HF, A_{it-1} = proxy algorítmica rezagada. Estimado con <span class="item-code">feols()</span> del paquete <span class="item-code">fixest</span> en R.</div>
+        </div>
+      </div>
+      <div class="check-item stop-item" onclick="toggle(this)" id="c1_3_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">3.2</span>Los pull factors (controles macro) se incluyen en un <em>único</em> <span class="item-code">feols</span>, no en dos etapas. <span class="badge stop">STOP</span></div>
+          <div class="item-note">STOP si se usa residualización en dos etapas para los pull factors: produce errores estándar sesgados hacia abajo. Controles WEO (crecimiento PIB, CA/PIB, deuda/PIB) van directamente en la misma ecuación.</div>
+        </div>
+      </div>
+      <div class="check-item branch-item" onclick="toggle(this)" id="c1_3_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">3.3</span>Evaluados efectos fijos de tiempo (φ_t) como especificación alternativa. <span class="badge branch">BRANCH</span></div>
+          <div class="item-note">BRANCH → robustez en script separado. Si el coeficiente de r_t × A_{it-1} cambia de signo con FE de tiempo, reportar el rango de estimaciones. La especificación base mantiene solo FE de país (μ_i).</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c1_3_4">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">3.4</span>A_herding y A_speed se reportan e interpretan <em>separadamente</em> en la tabla principal. <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG si solo se reporta el proxy más significativo. Corr(A_herding, A_speed) ≈ 0.07 → capturan mecanismos distintos (sincronía vs. velocidad de ajuste) y no son intercambiables. Toledo's φ mapea directamente a A_herding, no a A_speed.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4 -->
+  <div class="section">
+    <div class="section-title">§4 · Errores Estándar y Clustering</div>
+    <div class="check-list">
+      <div class="check-item flag-item" onclick="toggle(this)" id="c1_4_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">4.1</span>Errores estándar clusterizados a nivel de país (N_cluster = 20). <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG: N_cluster = 20 está por debajo del umbral asintótico usual de 30. Considerar correcciones (Imbens & Kolesár, o bootstrap) y reportarlas. Este límite afecta la inferencia sobre r_t × A_{it-1} — es la prueba más crítica del paper.</div>
+        </div>
+      </div>
+      <div class="check-item branch-item" onclick="toggle(this)" id="c1_4_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">4.2</span>Two-way clustering (país × tiempo) pre-especificado como robustez. <span class="badge branch">BRANCH</span></div>
+          <div class="item-note">BRANCH → robustez. Si la significancia de la interacción desaparece con two-way clustering, reportar como límite de la inferencia, no como evidencia en contra.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5 -->
+  <div class="section">
+    <div class="section-title">§5 · Heterogeneidad por Régimen — Resultado Central</div>
+    <div class="callout stop"><strong>Atención:</strong> Esta sección mapea al equivalente de la Sección 5 de Ashton (staggered DiD). La heterogeneidad por régimen es el hallazgo central del paper — equivale a efectos de tratamiento heterogéneos. El triple interacción es la especificación prioritaria siguiente.</div>
+    <div class="check-list">
+      <div class="check-item stop-item" onclick="toggle(this)" id="c1_5_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">5.1</span>Crisis_t está definida ex ante con criterio objetivo (no post-hoc). <span class="badge stop">STOP</span></div>
+          <div class="item-note">STOP si Crisis_t se define tras ver los resultados del modelo sin interacción. La variable debe basarse en un umbral de referencia externo (ej. NBER recessions, episodios VIX, crisis financieras de BIS/Laeven-Valencia) definido antes de estimar.</div>
+        </div>
+      </div>
+      <div class="check-item branch-item" onclick="toggle(this)" id="c1_5_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">5.2</span>Triple interacción r_t × A_{it-1} × Crisis_t pre-especificada en <span class="item-code">05_panel_estimation.R</span>. <span class="badge branch">BRANCH</span></div>
+          <div class="item-note">BRANCH → implementación prioritaria. El signo flip es predicho por la Proposición 3 de Toledo (umbral φ*): crisis produce amplificación (negativo), normalidad produce price discovery (positivo). La heterogeneidad no debe aparecer solo como hallazgo empírico sino respaldada teóricamente.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c1_5_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">5.3</span>La alineación con el modelo teórico de Toledo (2024, Proposición 3) está documentada en el paper.</div>
+          <div class="item-note">El parámetro φ del DSGE mapea directamente a A_herding. La Proposición 3 predice el umbral φ* por encima del cual el efecto se amplifica. Esto debe estar explícito en la sección de resultados — no como coincidencia sino como confirmación.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S6 -->
+  <div class="section">
+    <div class="section-title">§6 · Tests de Falsificación Pre-especificados</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c1_6_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">6.1</span><strong>Test AE:</strong> Si r_t × A_{it-1} es igualmente significativo para economías avanzadas, cuestionar si el mecanismo es específico a EMEs.</div>
+          <div class="item-note">Robustez en script de AE. Si la interacción funciona igual para AEs, el paper pierde su argumento de especificidad. Correr el modelo AE-only como falsificación, no solo como interacción de grupo.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c1_6_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">6.2</span><strong>Placebo shock:</strong> Correr el modelo con r_t desplazado ±2 trimestres para verificar que el efecto es contemporáneo.</div>
+          <div class="item-note">Si el placebo produce coeficientes similares, la identificación es cuestionable. Equivale al test de pre-trends en DiD.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c1_6_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">6.3</span><strong>Ratio CBI/MP:</strong> Verificar que los shocks CBI producen coeficientes al menos 2× mayores que los shocks MP puros.</div>
+          <div class="item-note">Si el ratio CBI/MP &lt; 1 o no significativo, el mecanismo de canal de información (central al argumento teórico) no está siendo capturado correctamente.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel1 -->
+
+
+<!-- ═══════════════════════════════════════════
+     CONDICIÓN 2: DATA AUDIT
+═══════════════════════════════════════════ -->
+<div class="panel c2" id="panel2">
+
+  <div class="cond-header">
+    <div class="cond-number" style="background:var(--c2);">II</div>
+    <div>
+      <h2>Auditoría de Datos — AlgoAmp Pipeline</h2>
+      <div class="desc">Verificar que el dataset entregado cumple los requisitos del Contrato Método-Datos de la Condición 1. Cada ítem verifica si la fuente de datos está correctamente construida e integrada en el pipeline RAP. <strong>Adaptado de Ashton (2026, Apéndice B)</strong>. La auditoría cubre las fuentes BIS, IMF, JK y los proxies algorítmicos.</div>
+    </div>
+  </div>
+
+  <div class="prog-bar-wrap">
+    <div class="prog-label"><span>Progreso Condición 2</span><span id="prog2txt">0 / 18</span></div>
+    <div class="prog-track"><div class="prog-fill" id="prog2" style="width:0%"></div></div>
+  </div>
+
+  <!-- SA -->
+  <div class="section">
+    <div class="section-title">§A · Procedencia de los Datos (Data Provenance)</div>
+    <div class="callout stop"><strong>STOP abierto:</strong> La serie JK (<span class="item-code">jk_CBI_median</span>) NO está integrada en <span class="item-code">02b_merge_panel_extended.R</span>. El output de <span class="item-code">03c_prep_jk_shocks.R</span> no está joineado al panel. Esto bloquea cualquier estimación con descomposición Jarociński-Karadi.</div>
+    <div class="check-list">
+      <div class="check-item stop-item" onclick="toggle(this)" id="c2_A_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">A.1</span>BIS Locational Banking Statistics: fuente SDMX REST API. Se usa perspectiva de <em>contraparte</em> (LBS), no perspectiva del reportante (CBS). <span class="badge stop">STOP</span></div>
+          <div class="item-note">STOP si se usa CBS: cubre solo ~6 países EME vs. cobertura completa de 20 con LBS. El switch a LBS fue la decisión que habilitó la muestra base. Verificar en el script de ingesta BIS que el endpoint corresponde a LBS.</div>
+        </div>
+      </div>
+      <div class="check-item stop-item" onclick="toggle(this)" id="c2_A_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">A.2</span>IMF BOP: indicador <span class="item-code">P_F5/L_NIL_T</span> (flujos de portafolio equity, trimestral). Validado contra Brasil como benchmark. <span class="badge stop">STOP</span></div>
+          <div class="item-note">STOP si se usan datos de WDI (anuales repetidos). Los valores anuales de WDI fueron reemplazados por flujos trimestrales reales del IMF BOP. Verificar con Brazil benchmark que los valores son flows (no stocks).</div>
+        </div>
+      </div>
+      <div class="check-item stop-item" onclick="toggle(this)" id="c2_A_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">A.3</span>JK Shocks: <span class="item-code">03c_prep_jk_shocks.R</span> produce <span class="item-code">jk_CBI_median</span>. Verificar que el join está implementado en <span class="item-code">02b_merge_panel_extended.R</span>. <span class="badge stop">STOP</span></div>
+          <div class="item-note">Pipeline gap abierto — acción requerida. El script 03c existe pero su output no está integrado al panel extendido. Sin esta integración, cualquier resultado con JK proviene de una especificación incompleta.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_A_4">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">A.4</span>IMF WEO: controles macro integrados — crecimiento PIB, CA/PIB, deuda/PIB. <span class="badge ok">Confirmado</span></div>
+          <div class="item-note">GDP trimestral de WEO es metodológicamente aceptable como anual-repetido para controles, per literatura estándar. Verificar que las tres variables están en el panel merge antes de estimar.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_A_5">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">A.5</span>USMPD/Acosta et al. 2025: serie de shocks HF alternativa (sin descomposición JK) integrada y documentada.</div>
+          <div class="item-note">Verificar que el script de preparación de USMPD es independiente de 03c_prep_jk_shocks.R para que ambas series puedan alternarse en la tabla de resultados.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SB -->
+  <div class="section">
+    <div class="section-title">§B · Unidad de Observación y Estructura del Panel</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c2_B_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">B.1</span>Unidad de observación verificada por inspección directa del dataset final (no solo documentación).</div>
+          <div class="item-note">Correr <span class="item-code">nrow(panel) == n_countries * n_quarters</span> o equivalente. Si no es igual, documentar razón del desbalance.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_B_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">B.2</span>P_F5/L_NIL_T verificado como flujos (no stocks). Verificar que unidades son consistentes (USD millones o equivalente).</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_B_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">B.3</span>Sin observaciones duplicadas por (COUNTRY, FREQUENCY, date). Verificado con <span class="item-code">duplicated()</span> o <span class="item-code">distinct()</span>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SC -->
+  <div class="section">
+    <div class="section-title">§C · Estructura Temporal y Rezagos de Publicación</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c2_C_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">C.1</span>Cobertura temporal documentada por fuente. Inicio y fin exactos verificados para BIS, IMF BOP, WEO y JK.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_C_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">C.2</span>Frecuencias BIS (cuatrimestral) e IMF BOP (trimestral) correctamente alineadas en el merge. Sin imputación no documentada.</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c2_C_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">C.3</span>Rezago de publicación BIS uniforme entre países. <span class="badge flag">FLAG</span></div>
+          <div class="item-note">BIS LBS tiene rezago de ~1 trimestre. FLAG si este rezago varía sistemáticamente entre países — puede introducir pseudocausalidad si unos países tienen datos más recientes que otros en el mismo período calendario.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SD -->
+  <div class="section">
+    <div class="section-title">§D · Variables Proxy Algorítmicas (A_speed, A_herding)</div>
+    <div class="callout info"><strong>Nota metodológica:</strong> Equivale a la Sección F (healthcare-specific) de Ashton. Las propiedades de construcción de los proxies BIS son amenazas específicas a la validez que no se detectan en el output de la regresión.</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c2_D_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">D.1</span>A_speed: valores cercanos a 1e-17 son artefactos numéricos del z-scoring por construcción — no son errores de datos. <span class="badge nota">Nota técnica</span></div>
+          <div class="item-note">Verificar distribución post z-scoring: media ≈ 0, SD ≈ 1. Los valores extremamente pequeños no indican problema de los datos BIS.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_D_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">D.2</span>A_herding captura <em>sincronía de movimiento</em>, no volumen relativo. NBFI share ≠ intensidad algorítmica. <span class="badge nota">Conceptual</span></div>
+          <div class="item-note">MEX y ZAF tienen alto NBFI share pero no están en el cluster más algorítmico por A_herding. Verificar que la interpretación en el paper no confunde los conceptos.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_D_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">D.3</span>Corr(A_herding, A_speed) ≈ 0.07 verificado en el dataset final. <span class="badge ok">Confirmado</span></div>
+          <div class="item-note">Verificar que la correlación no ha cambiado con la expansión del panel a 30 países. Corr &gt; 0.4 indicaría multicolinealidad problemática entre proxies.</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c2_D_4">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">D.4</span>La distribución de A_herding es inspeccionada por país. Países outlier documentados. <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG si 2–3 países dominan artificialmente el rango de A_herding y generan los resultados principales. Correr leave-one-out por país como parte de la sensibilidad muestral de la Condición 3.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SE -->
+  <div class="section">
+    <div class="section-title">§E · Variable Dependiente (Y_{it})</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c2_E_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">E.1</span>Estadísticas descriptivas (media, SD, distribución) computadas por país y período.</div>
+          <div class="item-note">Verificar que los flujos muestran variación intra-país meaningful. Varianza muy baja en algún país es señal de datos constantes o imputados.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_E_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">E.2</span>Convención de signos verificada: entradas de capital = positivo. Salidas = negativo.</div>
+          <div class="item-note">Resultado central: r_t = -3.160* — con r_t negativo (expansivo), el coeficiente negativo implica que expansión monetaria genera outflows. Verificar si esto es consistente con la literatura (algunos papers encuentran inflows). Si no, revisar convención o interpretación.</div>
+        </div>
+      </div>
+      <div class="check-item flag-item" onclick="toggle(this)" id="c2_E_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">E.3</span>Sin cambios de definición o metodología en P_F5/L_NIL_T durante la ventana muestral. <span class="badge flag">FLAG</span></div>
+          <div class="item-note">Revisar notas metodológicas del IMF. Cambios en cómo el FMI clasifica los instrumentos de portafolio pueden crear saltos artificiales equivalentes a las transiciones ICD-10 de Ashton.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c2_E_4">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">E.4</span>Gráfico de flujos promedio EME en el tiempo producido e inspeccionado. <span class="badge nota">Diagnóstico clave</span></div>
+          <div class="item-note">Equivale al E.3 de Ashton (el diagnóstico más importante de la Condición 2). El gráfico debe mostrar los shocks de política monetaria alineados con variaciones en los flujos. Si no hay correlación visual, la hipótesis central del paper es cuestionable.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel2 -->
+
+
+<!-- ═══════════════════════════════════════════
+     CONDICIÓN 3: PRE-COMMITMENT STATEMENT
+═══════════════════════════════════════════ -->
+<div class="panel c3" id="panel3">
+
+  <div class="cond-header">
+    <div class="cond-number" style="background:var(--c3);">III</div>
+    <div>
+      <h2>Pre-Commitment Statement — AlgoAmp</h2>
+      <div class="desc">Completar <em>antes de cualquier estimación</em>. Define qué cuenta como evidencia, qué invalidaría el resultado, y qué se reportará independientemente del outcome. Una vez firmado, este statement es vinculante. <strong>Adaptado de Ashton (2026, Apéndice C)</strong>. Compartir con al menos un co-autor no involucrado en la estimación antes de correr los scripts.</div>
+    </div>
+  </div>
+
+  <div class="prog-bar-wrap">
+    <div class="prog-label"><span>Progreso Condición 3</span><span id="prog3txt">0 / 12</span></div>
+    <div class="prog-track"><div class="prog-fill" id="prog3" style="width:0%"></div></div>
+  </div>
+
+  <!-- Part 1: Especificación Primaria -->
+  <div class="form-section">
+    <h3>Parte 1 — Especificación Primaria</h3>
+    <div class="callout flag"><strong>Instrucción:</strong> Esta es la única especificación que se corre primero. Todas las demás son secundarias o robustez. No modificar tras ver resultados.</div>
+
+    <div class="primary-spec">
+      <div class="spec-row"><div class="spec-key">Estimador</div><div class="spec-val">feols (fixest), efectos fijos de país (μ_i)</div></div>
+      <div class="spec-row"><div class="spec-key">Estimando</div><div class="spec-val">Efecto de r_t sobre Y_{it}, moderado por A_{it-1}; interpretación causal condicional a exogeneidad HF del shock</div></div>
+      <div class="spec-row"><div class="spec-key">Variable dep.</div><div class="spec-val">P_F5/L_NIL_T — flujos portafolio equity, trimestral (IMF BOP)</div></div>
+      <div class="spec-row"><div class="spec-key">Muestra</div><div class="spec-val">EMEs únicamente (N = 20 países base)</div></div>
+      <div class="spec-row"><div class="spec-key">Controles</div><div class="spec-val">crecimiento PIB, CA/PIB, deuda/PIB (WEO) — en un único feols</div></div>
+      <div class="spec-row"><div class="spec-key">Clustering SE</div><div class="spec-val">País (ver §4.1 sobre N_cluster = 20)</div></div>
+      <div class="spec-row"><div class="spec-key">Script</div><div class="spec-val">R/05_panel_estimation.R (inmutable una vez compartido)</div></div>
+      <div class="spec-row"><div class="spec-key">Resultados previos</div><div class="spec-val">r_t = −3.160*, inter_herding = −6.502* (referencia, no objetivo)</div></div>
+    </div>
+
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c3_1_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">P1.1</span>La especificación primaria está documentada tal como aparece arriba, antes de correr cualquier estimación.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c3_1_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">P1.2</span>Si se consideraron especificaciones alternativas razonables, están documentadas aquí junto a la justificación de por qué esta es la primaria.</div>
+          <div class="item-note">Ej.: se consideró incluir FE de tiempo → excluida de la especificación base porque absorbe la variación en r_t (time-invariant across countries). Alternativas van a robustez.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 2: Criterios de Falsificación -->
+  <div class="form-section">
+    <h3>Parte 2 — Criterios de Falsificación</h3>
+    <div class="callout flag"><strong>Instrucción:</strong> Completar cada criterio antes de estimar. Ser específico — criterios vagos no pueden verificarse. Si algún criterio se dispara tras la estimación, está documentado como disconfirmatorio.</div>
+
+    <table class="commit-table">
+      <thead>
+        <tr>
+          <th style="width:100px">Criterio</th>
+          <th style="width:40%">Template Ashton (2026)</th>
+          <th>AlgoAmp — Compromiso Específico</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="commit-label">2a<br>Supuesto<br>identificador</td>
+          <td class="commit-template">"Si [supuesto identificador] es violado, según [test/diagnóstico], no interpretamos el estimado como causal."</td>
+          <td class="commit-algoamp">Si existe evidencia de que el Fed reacciona a flujos de portafolio EME dentro de la ventana HF del FOMC (i.e., r_t es endógeno), reencuadramos los coeficientes como correlaciones, no como efectos causales. Test: revisión de literatura sobre Fed reaction function respecto a EME flows.</td>
+        </tr>
+        <tr>
+          <td class="commit-label">2b<br>Sensibilidad<br>especificación</td>
+          <td class="commit-template">"Re-corremos con: ______. Si el resultado es sensible [definir: cambio de signo / magnitud >X% / pérdida de significancia], reportamos rango."</td>
+          <td class="commit-algoamp">Re-corremos: (i) con FE de tiempo, (ii) con two-way clustering, (iii) con USMPD vs. JK. Si r_t × A_{it-1} cambia de signo o pierde significancia al 10% en ≥2 de estas alternativas, reportamos rango de estimaciones, no un punto único.</td>
+        </tr>
+        <tr>
+          <td class="commit-label">2c<br>Sensibilidad<br>muestral</td>
+          <td class="commit-template">"Testeamos robustez a: ______. Si el resultado depende de [decisión específica], documentamos dependencia."</td>
+          <td class="commit-algoamp">Leave-one-out por país EME. Si el resultado principal depende de ≤3 países (incluyendo o excluyendo alguno cambia la significancia), documentamos esa dependencia explícitamente en el paper.</td>
+        </tr>
+        <tr>
+          <td class="commit-label">2d<br>Sensibilidad<br>agregación</td>
+          <td class="commit-template">"Si el resultado cambia significativamente a [nivel de agregación distinto], tratamos el estimado primario como posible artefacto."</td>
+          <td class="commit-algoamp">Si la interacción r_t × A_{it-1} no es significativa con datos anuales (vs. trimestrales), documentar que el resultado es frecuencia-dependiente. No implica descartar el hallazgo, pero sí mencionar la limitación.</td>
+        </tr>
+        <tr>
+          <td class="commit-label">2e<br>Magnitud<br>esperada</td>
+          <td class="commit-template">"Esperamos efecto en rango [___ a ___]. Si cae fuera, investigar antes de interpretar."</td>
+          <td class="commit-algoamp">Inter_herding esperado en rango −3 a −10 (basado en resultado previo −6.502*). Si |coeficiente| &gt; 15, verificar escala de A_herding. Si ratio CBI/MP &lt; 1 (shocks de información menos potentes que MP puro), investigar antes de publicar — sería contradictorio con Toledo (2024).</td>
+        </tr>
+        <tr>
+          <td class="commit-label">2f<br>Falsificación<br>placebo</td>
+          <td class="commit-template">"Corremos [test placebo]. Si indica violación del supuesto primario, tratamos el estimado como no confiable."</td>
+          <td class="commit-algoamp">Test AE: correr el modelo en economías avanzadas (N=11 AEs del panel expandido). Si r_t × A_{it-1} es significativo y del mismo signo para AEs, cuestionamos si el mecanismo es específico a EMEs — el paper perdería su argumento central. Reportar el test AE incluso si no favorece la hipótesis.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="check-list" style="margin-top:0.75rem">
+      <div class="check-item" onclick="toggle(this)" id="c3_2_1">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text"><span class="item-id">P2.1</span>Criterios 2a–2f completados antes de correr la especificación primaria.</div></div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c3_2_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">P2.2</span>El criterio de régimen (sign flip crisis/normal, Proposición 3 Toledo) está pre-especificado como hallazgo central esperado — no post-hoc.</div>
+          <div class="item-note">Documentar que el sign flip no es una sorpresa: Toledo (2024) Proposición 3 predice amplificación (negativo) en crisis y price discovery (positivo) en normalidad. El triple interacción es una confirmación, no una exploración.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 3: Compromisos de Reporte -->
+  <div class="form-section">
+    <h3>Parte 3 — Compromisos de Reporte</h3>
+    <div class="reporting-list">
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_1">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text">Reportar la especificación primaria EME-only independientemente de significancia o signo.</div></div>
+      </div>
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_2">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text">Reportar A_herding y A_speed separadamente en la tabla principal — no consolidados ni promediados.</div></div>
+      </div>
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_3">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text">Reportar resultados con USMPD <em>y</em> con JK (CBI) por separado. Destacar el ratio CBI/MP.</div></div>
+      </div>
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_4">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text">Reportar el test AE (falsificación), incluyendo si el resultado no favorece la especificidad EME.</div></div>
+      </div>
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_5">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text">Reportar todas las robusteces pre-especificadas (2b), incluyendo resultados nulos o contrarios.</div></div>
+      </div>
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_6">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text">Declarar el número de especificaciones alternativas exploradas antes de fijar la especificación primaria.</div>
+          <div class="item-note" style="font-style:normal;font-size:11.5px;color:var(--text-muted);">Número de especificaciones exploradas antes de este pre-commitment: <strong>__________</strong></div>
+        </div>
+      </div>
+      <div class="report-item" onclick="toggleReport(this)" id="c3_3_7">
+        <div class="checkbox"></div>
+        <div class="item-body"><div class="item-text">Distinguir en el paper entre análisis pre-comprometidos (tabla principal) y exploraciones post-hoc (apéndice).</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 4: Certificación -->
+  <div class="form-section">
+    <h3>Parte 4 — Certificación</h3>
+    <div class="callout info">Este statement es la Condición 3 del Analysis Contract. Sin él, las Condiciones 1 y 2 son necesarias pero no suficientes. Compartir con co-autores antes de correr <span class="item-code">00_master.R</span>.</div>
+    <div class="check-list">
+      <div class="check-item" onclick="toggle(this)" id="c3_4_1">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">4.1</span>Este pre-commitment fue completado <em>antes</em> de cualquier estimación con el panel expandido (30 países, flujos BOP, controles WEO).</div>
+          <div class="item-note">Si se completó después de ver algún resultado, declararlo aquí. Ese resultado previo es exploratorio y debe etiquetarse como tal.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c3_4_2">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">4.2</span>Documento compartido con Fernando Toledo y/o Gabriel Montes Rojas antes de la primera estimación formal.</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggle(this)" id="c3_4_3">
+        <div class="checkbox"></div>
+        <div class="item-body">
+          <div class="item-text"><span class="item-id">4.3</span>No existe conflicto de interés estructural: el equipo analítico no reporta a ninguna autoridad que tenga interés en un resultado específico de la estimación.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel3 -->
+
+</div><!-- /content -->
+
+<!-- FOOTER -->
+<footer class="site-footer">
+  Basado en Ashton, L. (2026). <em>Vibe Econometrics and the Analysis Contract.</em> Working Paper, University of Wisconsin-Madison. arXiv:2605.08071 · 
+  Paper AlgoAmp: Toledo, Montes Rojas &amp; DiMotta (en progreso) · 
+  Pipeline RAP: <a href="#">github.com/luisdimottabre/toledo-rojas-dimotta-algo-amp</a>
+</footer>
+
+<script>
+  // ── STATE ──────────────────────────────────────
+  const TOTALS = { 1: 20, 2: 18, 3: 12 };
+
+  function getState() {
+    try { return JSON.parse(localStorage.getItem('algoamp_contract') || '{}'); }
+    catch(e) { return {}; }
+  }
+
+  function saveState(state) {
+    localStorage.setItem('algoamp_contract', JSON.stringify(state));
+    const now = new Date();
+    document.getElementById('lastSaved').textContent =
+      'Guardado ' + now.toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  // ── INIT ──────────────────────────────────────
+  window.addEventListener('DOMContentLoaded', () => {
+    const state = getState();
+    Object.keys(state).forEach(id => {
+      const el = document.getElementById(id);
+      if (el && state[id]) el.classList.add('checked');
+    });
+    updateAllProgress();
+    if (Object.keys(state).length > 0) {
+      document.getElementById('lastSaved').textContent = 'Datos restaurados';
+    }
+  });
+
+  // ── TOGGLE ────────────────────────────────────
+  function toggle(el) {
+    el.classList.toggle('checked');
+    const state = getState();
+    state[el.id] = el.classList.contains('checked');
+    saveState(state);
+    updateAllProgress();
+  }
+
+  function toggleReport(el) { toggle(el); }
+
+  // ── TABS ──────────────────────────────────────
+  function switchTab(n) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`.tab-btn[data-cond="${n}"]`).classList.add('active');
+    document.getElementById(`panel${n}`).classList.add('active');
+  }
+
+  // ── PROGRESS ──────────────────────────────────
+  function countChecked(panelId) {
+    return document.querySelectorAll(`#${panelId} .check-item.checked, #${panelId} .report-item.checked`).length;
+  }
+
+  function updateProgress(n) {
+    const panelId = `panel${n}`;
+    const checked = countChecked(panelId);
+    const total = document.querySelectorAll(`#${panelId} .check-item, #${panelId} .report-item`).length;
+    const pct = total > 0 ? Math.round(checked / total * 100) : 0;
+
+    // bar
+    const bar = document.getElementById(`prog${n}`);
+    if (bar) bar.style.width = pct + '%';
+    const txt = document.getElementById(`prog${n}txt`);
+    if (txt) txt.textContent = `${checked} / ${total}`;
+
+    // ring
+    const ring = document.getElementById(`ring${n}`);
+    if (ring) ring.style.strokeDashoffset = 100 - pct;
+
+    // counter
+    const cnt = document.getElementById(`cnt${n}`);
+    if (cnt) cnt.textContent = `${checked}/${total}`;
+
+    // tab badge
+    const badge = document.getElementById(`tbadge${n}`);
+    if (badge) badge.textContent = `${checked}/${total}`;
+  }
+
+  function updateAllProgress() {
+    updateProgress(1);
+    updateProgress(2);
+    updateProgress(3);
+  }
+
+  // ── RESET ─────────────────────────────────────
+  function resetAll() {
+    if (!confirm('¿Reiniciar todos los checks? Esta acción no se puede deshacer.')) return;
+    localStorage.removeItem('algoamp_contract');
+    document.querySelectorAll('.check-item, .report-item').forEach(el => el.classList.remove('checked'));
+    updateAllProgress();
+    document.getElementById('lastSaved').textContent = 'Reiniciado';
+  }
+</script>
+
+</body>
+</html>
