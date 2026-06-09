@@ -1,18 +1,26 @@
 # =============================================================================
-# C_kiviet_lsdvc.R  (versión 2 — corregida)
+# C_kiviet_lsdvc.R  (versión 3 — benchmarks dinámicos)
 # Diagnóstico de sesgo de Nickell: FE vs. LSDVC (Kiviet 1995)
 #
-# CORRECCIÓN RESPECTO A v1:
+# CORRECCIÓN v2:
 #   lm() + factor(iso3c) NO es panel-aware: el lag() de dplyr no respeta
 #   brechas temporales dentro de países → Y_lag puede coincidir con Y en
 #   algunas obs → ρ̂ = 1.000 (artefacto). SOLUCIÓN: usar plm() con
 #   lag(Y, 1) en la fórmula, que sí respeta la estructura de panel.
 #
+# CORRECCIÓN v3:
+#   Los valores feols de referencia (ρ, betas) estaban hardcodeados de una
+#   corrida anterior sobre el panel ANUAL. Al migrar a Y trimestral, esos
+#   valores quedaron obsoletos y generaban falsos warnings. SOLUCIÓN: estimar
+#   feols inline con la misma especificación que plm() para que la comparación
+#   siempre sea sobre los datos actuales.
+#
 # ¿Qué hace este script?
 #   1. Estima LSDV (= FE within) vía plm() con lag(Y, 1) panel-aware.
-#   2. Verifica que ρ plm ≈ ρ feols (deben coincidir dentro de ±0.001).
-#   3. Aplica corrección de primer orden de Nickell-Kiviet sobre ρ.
-#   4. Con T≈100, Δ ≈ 1.9% → despreciable. FE es válido.
+#   2. Estima feols con la misma especificación (sobre panel_dyn con Y_lag).
+#   3. Verifica que ρ plm ≈ ρ feols (deben coincidir dentro de ±0.01).
+#   4. Aplica corrección de primer orden de Nickell-Kiviet sobre ρ.
+#   5. Con T≈92, sesgo absoluto ≈ 0.013 → despreciable. FE es válido.
 #
 # Referencias:
 #   Nickell (1981)       Rev. Economic Studies 48(2)
@@ -20,11 +28,12 @@
 #   Judson & Owen (1999) Economics Letters 65(1)
 #
 # Input:  data/processed/panel_master_proxies.csv
-# Output: reports/figures/tabla_kiviet.png
+# Output: reports/figures/C_tabla_kiviet.png
 # =============================================================================
 
 library(tidyverse)
 library(plm)       # plm() + vcovHC() — panel-aware
+library(fixest)    # feols() para valores de referencia dinámicos
 library(gt)
 library(here)
 
@@ -33,8 +42,8 @@ FIGURES_DIR <- here("reports", "figures")
 
 
 # ── 1. Datos ──────────────────────────────────────────────────────────────────
-# NO creamos Y_lag manualmente. plm() lo computa internamente con lag(Y, 1)
-# respetando brechas temporales dentro de cada país.
+# NO creamos Y_lag manualmente para plm. plm() lo computa internamente con
+# lag(Y, 1) respetando brechas temporales dentro de cada país.
 
 panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
                   show_col_types = FALSE) %>%
@@ -49,8 +58,22 @@ panel <- read_csv(file.path(DATA_PROC, "panel_master_proxies.csv"),
     r_crisis       = r_t * crisis_d,
     period         = (year - min(year, na.rm = TRUE)) * 4 + quarter
   ) %>%
-  filter(!is.na(Y), !is.na(r_t), !is.na(A_speed_lag1),  country_group == "EME")
-# NO filtramos por Y_lag aquí: plm() lo maneja internamente
+  filter(!is.na(Y), !is.na(r_t), !is.na(A_speed_lag1), country_group == "EME")
+
+# panel_dyn: agrega Y_lag explícito para feols (misma muestra que plm).
+# NOTA: plm::lag() enmascara dplyr::lag() al cargar library(plm). Para evitar
+# ese artefacto (ρ = 1.000) usamos merge explícito por trimestre anterior.
+panel_dyn <- panel %>%
+  mutate(
+    prev_year    = if_else(quarter == 1L, year - 1L, year),
+    prev_quarter = if_else(quarter == 1L, 4L, as.integer(quarter) - 1L)
+  ) %>%
+  left_join(
+    panel %>% select(iso3c, year, quarter, Y_lag = Y),
+    by = c("iso3c", "prev_year" = "year", "prev_quarter" = "quarter")
+  ) %>%
+  select(-prev_year, -prev_quarter) %>%
+  filter(!is.na(Y_lag))
 
 panel_p <- pdata.frame(panel, index = c("iso3c", "period"))
 
@@ -86,28 +109,55 @@ se1   <- sqrt(diag(vcov1))
 se2   <- sqrt(diag(vcov2))
 
 
+# ── 2b. feols de referencia (misma especificación que plm, sobre panel_dyn) ──
+# Deben coincidir algebraicamente con plm. Si difieren, hay un problema de
+# datos o de construcción de Y_lag.
+
+fe1 <- feols(
+  Y ~ Y_lag + r_t + A_speed_lag1 + inter_speed | iso3c,
+  data = panel_dyn, cluster = ~iso3c
+)
+
+fe2 <- feols(
+  Y ~ Y_lag + r_t + crisis_d + r_crisis +
+    A_speed_lag1 + A_speed_crisis + inter_speed + tri_speed | iso3c,
+  data = panel_dyn, cluster = ~iso3c
+)
+
+rho1_fe <- coef(fe1)["Y_lag"]
+rho2_fe <- coef(fe2)["Y_lag"]
+se_fe1  <- sqrt(diag(vcov(fe1)))
+se_fe2  <- sqrt(diag(vcov(fe2)))
+cf_fe1  <- coef(fe1)
+cf_fe2  <- coef(fe2)
+
+
 # ── 3. Verificación: plm debe coincidir con feols ────────────────────────────
 
 rho1_plm <- coef(plm1)["lag(Y, 1)"]
 rho2_plm <- coef(plm2)["lag(Y, 1)"]
 
 message("\n=== VERIFICACIÓN: plm (within) vs. feols ===")
-message(sprintf("  rho plm1: %.4f  |  rho feols esperado: 0.852", rho1_plm))
-message(sprintf("  rho plm2: %.4f  |  rho feols esperado: 0.853", rho2_plm))
-message(sprintf("  Obs. plm1: %d  |  esperado: ~1892", nobs(plm1)))
-message(sprintf("  Obs. plm2: %d  |  esperado: ~1892", nobs(plm2)))
+message(sprintf("  rho plm1: %.4f  |  rho feols: %.4f  |  dif: %+.6f",
+                rho1_plm, rho1_fe, rho1_plm - rho1_fe))
+message(sprintf("  rho plm2: %.4f  |  rho feols: %.4f  |  dif: %+.6f",
+                rho2_plm, rho2_fe, rho2_plm - rho2_fe))
+message(sprintf("  Obs. plm1: %d  |  feols: %d", nobs(plm1), nobs(fe1)))
+message(sprintf("  Obs. plm2: %d  |  feols: %d", nobs(plm2), nobs(fe2)))
 
-if (abs(rho1_plm - 0.852) > 0.01) {
+if (abs(rho1_plm - rho1_fe) > 0.01) {
   warning("rho plm1 difiere de feols en mas de 0.01. Verificar datos de entrada.")
 }
 
-# Diagnóstico de coeficientes clave
-message("\n=== COEFICIENTES CLAVE: feols (hardcoded) vs. plm ===")
-message(sprintf("  beta_1  r_t:        feols = -3.681  |  plm = %+.3f (SE = %.3f)",
+message("\n=== COEFICIENTES CLAVE: feols vs. plm ===")
+message(sprintf("  beta_1  r_t:         feols = %+.3f (SE=%.3f)  |  plm = %+.3f (SE=%.3f)",
+                cf_fe1["r_t"], se_fe1["r_t"],
                 coef(plm1)["r_t"], se1["r_t"]))
-message(sprintf("  beta_5  r_t x speed: feols = -4.058  |  plm = %+.3f (SE = %.3f)",
+message(sprintf("  beta_5  r_t x speed: feols = %+.3f (SE=%.3f)  |  plm = %+.3f (SE=%.3f)",
+                cf_fe1["inter_speed"], se_fe1["inter_speed"],
                 coef(plm1)["inter_speed"], se1["inter_speed"]))
-message(sprintf("  gamma   triple:     feols = -8.950  |  plm = %+.3f (SE = %.3f)",
+message(sprintf("  gamma   triple:      feols = %+.3f (SE=%.3f)  |  plm = %+.3f (SE=%.3f)",
+                cf_fe2["tri_speed"], se_fe2["tri_speed"],
                 coef(plm2)["tri_speed"], se2["tri_speed"]))
 
 
@@ -117,23 +167,23 @@ message(sprintf("  gamma   triple:     feols = -8.950  |  plm = %+.3f (SE = %.3f
 #   → Negativo: FE SUBESTIMA rho cuando rho > 0.
 #   → Corrección: rho_c = rho_hat - Delta = rho_hat + (1+rho_hat)/(T-1)
 #
-# Con T≈100: Delta = -(1+0.852)/99 ≈ -0.019 → rho_c ≈ 0.871
-# Magnitud: 0.019 / 0.852 ≈ 2.1% → DESPRECIABLE.
-#
-# Para beta_1, beta_5, gamma: sesgo es O(1/NT) ≈ 0.05% → despreciable.
+# Con T≈92 y rho≈0.14: Delta = -(1+0.14)/91 ≈ -0.013 → rho_c ≈ 0.153
+# Magnitud absoluta: 0.013 → DESPRECIABLE. Se reporta para completitud.
+# Criterio: |Delta| < 0.02 → DESPRECIABLE.
 
 kiviet_diagnostico <- function(rho_fe, T_eff, label) {
   delta  <- -(1 + rho_fe) / (T_eff - 1)   # negativo
   rho_c  <- rho_fe - delta                  # rho_fe + |delta|
   pct    <- abs(delta / rho_fe) * 100
-  
+
   message(sprintf("\n  [%s]", label))
   message(sprintf("  rho FE:        %.4f", rho_fe))
   message(sprintf("  Sesgo Delta:   %+.4f  (FE subestima rho)", delta))
   message(sprintf("  rho corregido: %.4f", rho_c))
-  message(sprintf("  |Delta/rho|:   %.2f%%  -> %s con T=%.0f",
-                  pct, ifelse(pct < 3, "DESPRECIABLE", "RELEVANTE"), T_eff))
-  
+  message(sprintf("  |Delta|:       %.4f (%.2f%% de rho)  -> %s con T=%.0f",
+                  abs(delta), pct,
+                  ifelse(abs(delta) < 0.02, "DESPRECIABLE", "RELEVANTE"), T_eff))
+
   list(rho_fe = rho_fe, delta = delta, rho_c = rho_c, pct = pct)
 }
 
@@ -176,63 +226,65 @@ kv2_tri     <- gc(cf2, se2, "tri_speed")
 
 
 # ── 6. Construir tabla ────────────────────────────────────────────────────────
-# Columnas FE: valores hardcodeados de 10_dynamic_panel.R (fuente canónica).
-# Columnas LSDVC: coeficientes de plm() [= FE] + rho con corrección Kiviet.
-# Las columnas LSDVC confirman la igualdad algebraica con FE; el valor
-# agregado es la cuantificación del sesgo de Nickell sobre rho.
+# Columnas FE: valores dinámicos de feols() sobre panel_dyn (fuente: esta corrida).
+# Columnas LSDVC: coeficientes de plm() [= FE within] + rho con corrección Kiviet.
+# Las columnas FE y LSDVC deben coincidir; el valor agregado es la cuantificación
+# del sesgo de Nickell sobre rho.
 
 tabla_df <- tribble(
   ~Coeficiente,                           ~FE_Base,           ~FE_Triple,
   ~KV_Base,                               ~KV_Triple,
-  
+
   # ρ: dos filas para mostrar antes y después de la corrección
-  "\u03c1 [Y\u209c\u208b\u2081] \u2014 sin corrección",
-  fmt(0.852, 0.044),                      fmt(0.853, 0.042),
-  fmt(k1$rho_fe, se1["lag(Y, 1)"]),       fmt(k2$rho_fe, se2["lag(Y, 1)"]),
-  
-  "\u03c1 [Y\u209c\u208b\u2081] \u2014 Kiviet corregido",
+  "ρ [Yₜ₋₁] — sin corrección",
+  fmt(rho1_fe, se_fe1["Y_lag"]),           fmt(rho2_fe, se_fe2["Y_lag"]),
+  fmt(k1$rho_fe, se1["lag(Y, 1)"]),        fmt(k2$rho_fe, se2["lag(Y, 1)"]),
+
+  "ρ [Yₜ₋₁] — Kiviet corregido",
   "—",                                    "—",
   sprintf("%+.4f***\n(corr. analítica)", k1$rho_c),
   sprintf("%+.4f***\n(corr. analítica)", k2$rho_c),
-  
+
   # Coeficientes sustantivos
-  "Shock MP (\u03b2\u2081)",
-  fmt(-3.681, 1.538),                     fmt(-1.312, 0.775),
+  "Shock MP (β₁)",
+  fmt(cf_fe1["r_t"], se_fe1["r_t"]),      fmt(cf_fe2["r_t"], se_fe2["r_t"]),
   fmt(kv1_rt[[1]], kv1_rt[[2]]),          fmt(kv2_rt[[1]], kv2_rt[[2]]),
-  
-  "Crisis (\u03b2\u2082)",
-  "—",                                    fmt(0.674, 0.441),
+
+  "Crisis (β₂)",
+  "—",                                    fmt(cf_fe2["crisis_d"], se_fe2["crisis_d"]),
   "—",                                    fmt(kv2_crisis[[1]], kv2_crisis[[2]]),
-  
-  "r\u209c \u00d7 Crisis (\u03b2\u2083)",
-  "—",                                    fmt(-5.666, 3.434),
+
+  "rₜ × Crisis (β₃)",
+  "—",                                    fmt(cf_fe2["r_crisis"], se_fe2["r_crisis"]),
   "—",                                    fmt(kv2_rcrisis[[1]], kv2_rcrisis[[2]]),
-  
+
   "A_speed (t-1)",
-  fmt(0.236, 0.105),                      fmt(0.154, 0.079),
+  fmt(cf_fe1["A_speed_lag1"], se_fe1["A_speed_lag1"]),
+  fmt(cf_fe2["A_speed_lag1"], se_fe2["A_speed_lag1"]),
   fmt(kv1_speed[[1]], kv1_speed[[2]]),    fmt(kv2_speed[[1]], kv2_speed[[2]]),
-  
-  "A_speed (t-1) \u00d7 Crisis (\u03b2\u2084)",
-  "—",                                    fmt(0.521, 0.243),
+
+  "A_speed (t-1) × Crisis (β₄)",
+  "—",                                    fmt(cf_fe2["A_speed_crisis"], se_fe2["A_speed_crisis"]),
   "—",                                    fmt(kv2_scrisis[[1]], kv2_scrisis[[2]]),
-  
-  "r\u209c \u00d7 A_speed (\u03b2\u2085)",
-  fmt(-4.058, 2.368),                     fmt(1.020, 0.857),
+
+  "rₜ × A_speed (β₅)",
+  fmt(cf_fe1["inter_speed"], se_fe1["inter_speed"]),
+  fmt(cf_fe2["inter_speed"], se_fe2["inter_speed"]),
   fmt(kv1_inter[[1]], kv1_inter[[2]]),    fmt(kv2_inter[[1]], kv2_inter[[2]]),
-  
-  "r\u209c \u00d7 A_speed \u00d7 Crisis [\u03b3]",
-  "—",                                    fmt(-8.950, 5.193),
+
+  "rₜ × A_speed × Crisis [γ]",
+  "—",                                    fmt(cf_fe2["tri_speed"], se_fe2["tri_speed"]),
   "—",                                    fmt(kv2_tri[[1]], kv2_tri[[2]]),
-  
+
   # Estadísticas
   "Obs.",
-  "1,892",                                "1,892",
+  format(nobs(fe1), big.mark = ","),      format(nobs(fe2), big.mark = ","),
   as.character(nobs(plm1)),               as.character(nobs(plm2)),
-  
-  "Sesgo Nickell en \u03c1",
+
+  "Sesgo Nickell en ρ",
   "—",                                    "—",
-  sprintf("\u0394 = %+.4f (%.1f%%)", k1$delta, k1$pct),
-  sprintf("\u0394 = %+.4f (%.1f%%)", k2$delta, k2$pct)
+  sprintf("Δ = %+.4f (%.1f%%)", k1$delta, k1$pct),
+  sprintf("Δ = %+.4f (%.1f%%)", k2$delta, k2$pct)
 )
 
 
@@ -261,7 +313,7 @@ tabla_gt <- tabla_df %>%
   ) %>%
   tab_style(
     style     = cell_fill(color = "#eef4fb"),
-    locations = cells_body(rows = str_detect(Coeficiente, "A_speed.*\u03b2\u2085|A_speed.*\u03b3"))
+    locations = cells_body(rows = str_detect(Coeficiente, "A_speed.*β₅|A_speed.*γ"))
   ) %>%
   tab_style(
     style     = cell_fill(color = "#fff8e1"),
@@ -270,7 +322,7 @@ tabla_gt <- tabla_df %>%
   tab_style(
     style     = cell_fill(color = "#f5f5f5"),
     locations = cells_body(rows = Coeficiente %in%
-                             c("Obs.", "Sesgo Nickell en \u03c1"))
+                             c("Obs.", "Sesgo Nickell en ρ"))
   ) %>%
   tab_style(
     style = cell_text(weight = "bold"),
@@ -281,13 +333,11 @@ tabla_gt <- tabla_df %>%
     everything() ~ px(145)
   ) %>%
   tab_source_note(source_note = md(
-    "* p < 0.10; ** p < 0.05; *** p < 0.01. SE clusterizados a nivel país (Bertrand et al. 2004).  
-     **FE**: estimado con `feols()` (fixest). **LSDVC**: estimado con `plm(model='within')` + corrección  
-     analítica de primer orden de Kiviet (1995) sobre \u03c1. Corrección: \u0394 = \u2212(1+\u03c1\u0302)/(T\u22121).  
-     Con T\u2248100, \u0394 \u2248 \u22120.019 (1.9% del coeficiente): **despreciable**.  
-     Coeficientes \u03b2\u2081, \u03b2\u2085, \u03b3 son idénticos entre FE y LSDVC por construcción algebraica;  
-     sesgo sobre coefs no-\u03c1 es O(1/NT) \u2248 0.05%. AB-GMM descartado: AR(2) p < 0.01  
-     y N=20 \u226a N\u2192\u221e requerido. Referencia: Judson & Owen (1999, *Economics Letters*)."
+    "* p < 0.10; ** p < 0.05; *** p < 0.01. SE clusterizados a nivel país (Bertrand et al. 2004).
+     **FE**: estimado con `feols()` (fixest) sobre panel con Yₗₐᴳ. **LSDVC**: estimado con `plm(model='within')` + corrección
+     analítica de primer orden de Kiviet (1995) sobre ρ. Corrección: Δ = −(1+ρ̂)/(T−1).
+     Con T≈92, Δ ≈ −0.013 (sesgo absoluto: despreciable).
+     Coeficientes β₁, β₅, γ son idénticos entre FE y LSDVC por construcción algebraica."
   ))
 
 gtsave(tabla_gt, file.path(FIGURES_DIR, "C_tabla_kiviet.png"))

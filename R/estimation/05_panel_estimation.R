@@ -354,7 +354,7 @@ tabla <- modelsummary(
     "M4 — Ambas"          = m4,
     "M5 — Controles"      = m5,
     "M6 — Speed neto"     = m6,
-    "M7 — Herding neto"   = m7,
+    "M7 — Herding neto"   = m7
     #"M8 — FE cluster"     = m8,
     #"M9 — Shock×cluster"  = m9   # desactivado: ver comentario M9 arriba
   ),

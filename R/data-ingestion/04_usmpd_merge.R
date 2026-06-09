@@ -9,10 +9,11 @@ library(here)
 usmpd <- read_excel(here("data", "external", "USMPD.xlsx"),
                     sheet = "Monetary Events") %>%
   mutate(
-    date = case_when(
-      is.numeric(Date) ~ as.Date(as.numeric(Date), origin = "1899-12-30"),
-      TRUE             ~ as.Date(Date)
-    )
+    date = if (is.numeric(Date)) {
+      as.Date(as.numeric(Date), origin = "1899-12-30")
+    } else {
+      as.Date(Date)
+    }
   ) %>%
   select(date, date_time, SEP, PC, MP1, MP2, ED1, ED2, ED3, ED4)
 
@@ -50,5 +51,5 @@ message("r_t_hf media:              ", round(mean(panel$r_t_hf, na.rm = TRUE), 4
 message("r_t_hf sd:                 ", round(sd(panel$r_t_hf,   na.rm = TRUE), 4))
 message("Trimestres sin evento FOMC:", sum(panel$r_t_hf == 0, na.rm = TRUE))
 
-write_csv(panel, "data/processed/panel_master_proxies.csv")
+write_csv(panel, here("data", "processed", "panel_master_proxies.csv"))
 message("Panel actualizado con sorpresas HF.")

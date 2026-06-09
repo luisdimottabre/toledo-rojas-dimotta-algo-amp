@@ -77,8 +77,7 @@ results[["t1_Y"]]       <- variance_decomp(panel$Y,
 # Criterio: p > 0.10 → el canal básico no es identificable con estos datos.
 # Si esto falla, todo lo que viene después (interacciones) es ruido sobre ruido.
 
-m_fe_pais <- feols(Y ~ r_t | iso3c,              data = panel, cluster = ~iso3c)
-m_twfe    <- feols(Y ~ r_t | iso3c + period_id,  data = panel, cluster = ~iso3c)
+m_fe_pais <- feols(Y ~ r_t | iso3c, data = panel, cluster = ~iso3c)
 
 extract_rt <- function(m, label) {
   cf  <- coef(m)["r_t"]
@@ -94,8 +93,7 @@ extract_rt <- function(m, label) {
   )
 }
 
-results[["t2_fe"]]   <- extract_rt(m_fe_pais, "FE país")
-results[["t2_twfe"]] <- extract_rt(m_twfe,    "TWFE país + período")
+results[["t2_fe"]] <- extract_rt(m_fe_pais, "FE país")
 
 
 # ── T3: Validez de las proxies ─────────────────────────────────────────────────
@@ -135,9 +133,13 @@ results[["t3a_herding"]] <- tibble(
 )
 
 # T3b — Pico en 2020Q1 (crisis de liquidez algorítmica conocida)
-crisis_speed <- panel %>%
+# Usa A_speed contemporáneo (sin rezago): el evento ocurrió en 2020Q1 y
+# queremos verificar que el proxy lo captura en ese mismo trimestre.
+# A_speed_lag1 en 2020Q1 es el valor de 2019Q4 → no prueba la crisis.
+crisis_speed <- panel_raw %>%
+  filter(country_group == "EME") %>%
   group_by(year, quarter) %>%
-  summarise(A_speed_mean = mean(A_speed_lag1, na.rm = TRUE), .groups = "drop")
+  summarise(A_speed_mean = mean(A_speed, na.rm = TRUE), .groups = "drop")
 
 val_2020q1   <- crisis_speed %>%
   filter(year == 2020, quarter == 1) %>% pull(A_speed_mean)
@@ -150,7 +152,7 @@ pico_ratio <- if (length(val_2020q1) > 0 && !is.na(val_2019_avg)) {
 
 results[["t3b"]] <- tibble(
   test        = "T3b — Pico en crisis conocida",
-  variable    = "A_speed_lag1",
+  variable    = "A_speed (contemporáneo)",
   metrica     = "A_speed 2020Q1 / promedio 2019 (ratio)",
   valor       = pico_ratio,
   criterio    = "< 1.5 → proxy no reacciona en crisis de liquidez conocida",
