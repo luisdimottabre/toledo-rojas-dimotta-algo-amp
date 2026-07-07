@@ -88,8 +88,7 @@ nbfi_liab <- nbfi_liab %>%
 nbfi_share_base <- nbfi_assets %>%
   select(iso3c, year, quarter, nbfi_assets) %>%
   left_join(total_assets, by = c("iso3c", "year", "quarter")) %>%
-  mutate(nbfi_share = nbfi_assets / total_assets) %>%
-  # select(iso3c, year, quarter, nbfi_share)
+  mutate(nbfi_share = nbfi_assets / total_assets)
 
 nbfi_share_data <- nbfi_share_base %>%
   prev_quarter_keys() %>%
@@ -97,7 +96,13 @@ nbfi_share_data <- nbfi_share_base %>%
     nbfi_share_base %>% select(iso3c, year, quarter, nbfi_share_lag1 = nbfi_share),
     by = c("iso3c", "prev_year" = "year", "prev_q" = "quarter")
   ) %>%
-  select(-prev_year, -prev_q, -nbfi_share)
+  # Solo la clave + el rezago: nbfi_assets/total_assets heredados de
+  # nbfi_share_base NO deben sobrevivir, o colisionan (.x/.y) con la
+  # columna nbfi_assets del panel principal en el join de más abajo,
+  # y mutate() termina resolviendo `nbfi_assets` contra el objeto
+  # global del mismo nombre en vez de la columna (data.frame - vector
+  # -> "argumento no-numérico para operador binario").
+  select(iso3c, year, quarter, nbfi_share_lag1)
 
 nbfi_panel <- nbfi_assets %>%
   left_join(nbfi_liab %>% select(iso3c, year, quarter, nbfi_liab, nbfi_liab_lag),
@@ -105,7 +110,7 @@ nbfi_panel <- nbfi_assets %>%
   left_join(nbfi_share_data, by = c("iso3c", "year", "quarter")) %>%
   mutate(
     Y_nbfi     = (nbfi_assets - nbfi_assets_lag) / 1000,
-    Y_nbfi_net = ((nbfi_assets - nbfi_liab) - (nbfi_assets_lag - nbfi_liab_lag))) / 1000
+    Y_nbfi_net = ((nbfi_assets - nbfi_liab) - (nbfi_assets_lag - nbfi_liab_lag)) / 1000
   ) %>%
   filter(!is.na(Y_nbfi))
 

@@ -20,8 +20,12 @@ DATA_PROC   <- here("data", "processed")
 FIGURES_DIR <- here("reports", "figures")
 
 # ── Cargar panel extendido ────────────────────────────────────────────────────
+# Muestra base: solo EME (regla del pipeline). panel_master_proxies_ext.csv
+# incluye 19 EME + 11 AE desde la extensión del panel; sin este filtro, las
+# robustez de Y alternativas (bank/total inflows) mezclaban ambos grupos.
 panel_ext <- read_csv(file.path(DATA_PROC, "panel_master_proxies_ext.csv"),
                       show_col_types = FALSE) |>
+  filter(country_group == "EME") |>
   mutate(
     period_id     = as.integer(factor(paste0(year, "-Q", quarter))),
     # Y original (benchmark)
