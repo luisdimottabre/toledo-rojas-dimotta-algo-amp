@@ -458,7 +458,7 @@
 <!-- HEADER -->
 <header class="site-header">
   <div class="left">
-    <div class="kicker">Analysis Contract · Adaptado de Ashton (2026) · Mayo 2026</div>
+    <div class="kicker">Analysis Contract · Adaptado de Ashton (2026) · Mayo 2026 · Actualizado 2026-07-06</div>
     <h1>AlgoAmp — Contrato de Análisis<br>Pre-Commitment Checklist</h1>
     <div class="subtitle">Toledo, Montes Rojas &amp; DiMotta · FCE-UBA / UNLP · github.com/luisdimottabre/toledo-rojas-dimotta-algo-amp</div>
   </div>
@@ -471,7 +471,7 @@
 <!-- STOP ALERT -->
 <div class="alerts-bar" id="globalAlert">
   <div class="dot"></div>
-  <strong>STOP activo:</strong>&nbsp;Serie JK (<span class="item-code">jk_CBI_median</span>) no integrada en <span class="item-code">02b_merge_panel_extended.R</span>. No proceder a estimación hasta resolver.
+  <strong>Pendiente activo (no bloqueante para estimar, sí para enviar):</strong>&nbsp;Condición 3 (pre-commitment) redactada con contenido sustantivo pero sin compartir/firmar con un co-autor no involucrado en la estimación. El canal central migró de A_speed a A_herding desde que se escribieron los números de referencia de esta página — ver <span class="item-code">docs/resultados_y_robustez.md</span> (2026-07-06) para las cifras vigentes antes de fijar la tabla principal.
 </div>
 
 <!-- PROGRESS OVERVIEW -->
@@ -571,15 +571,15 @@
       <div class="check-item stop-item" onclick="toggle(this)" id="c1_1_2">
         <div class="checkbox"></div>
         <div class="item-body">
-          <div class="item-text"><span class="item-id">1.2</span>La especificación <em>base</em> usa exclusivamente EMEs (N = 20 países). <span class="badge stop">STOP</span></div>
-          <div class="item-note">STOP si se incluyen economías avanzadas (AEs) en la muestra base. R² cae de 0.25 (EME-only) a 0.06 (full sample) porque los flujos AE dominan la varianza. AEs solo en robustez vía interacción de grupo (script separado).</div>
+          <div class="item-text"><span class="item-id">1.2</span>La especificación <em>base</em> usa exclusivamente EMEs (N = 19 países, KEN excluido por falta de IMF BOP). <span class="badge ok">Confirmado 2026-07-06</span></div>
+          <div class="item-note">Actualizado 2026-07-06: N unificado a 19 (antes N=20 en este Contract/README, N=18 en el universo COT sin ARG — reconciliado: 19 es el N correcto para el panel de estimación). Verificado en corrida completa: <span class="item-code">05_panel_estimation.R</span> reporta "Países: 19". Corregido además <span class="item-code">06_panel_estimation_ext.R</span>, que corría sin este filtro sobre el panel mixto de 30 países (19 EME + 11 AE) — bug real encontrado y corregido esta fecha, ver <span class="item-code">docs/resultados_y_robustez.md</span> §5.</div>
         </div>
       </div>
       <div class="check-item" onclick="toggle(this)" id="c1_1_3">
         <div class="checkbox"></div>
         <div class="item-body">
           <div class="item-text"><span class="item-id">1.3</span>Los criterios de inclusión/exclusión de países están documentados <em>antes</em> de estimar.</div>
-          <div class="item-note">Documentar qué 20 EMEs se incluyen y por qué. Los criterios no pueden modificarse tras ver resultados.</div>
+          <div class="item-note">Documentar qué 19 EMEs se incluyen y por qué (actualizado 2026-07-06; ver §1.2). Los criterios no pueden modificarse tras ver resultados.</div>
         </div>
       </div>
       <div class="check-item flag-item" onclick="toggle(this)" id="c1_1_4">
@@ -677,8 +677,8 @@
       <div class="check-item flag-item" onclick="toggle(this)" id="c1_4_1">
         <div class="checkbox"></div>
         <div class="item-body">
-          <div class="item-text"><span class="item-id">4.1</span>Errores estándar clusterizados a nivel de país (N_cluster = 20). <span class="badge flag">FLAG</span></div>
-          <div class="item-note">FLAG: N_cluster = 20 está por debajo del umbral asintótico usual de 30. Considerar correcciones (Imbens & Kolesár, o bootstrap) y reportarlas. Este límite afecta la inferencia sobre r_t × A_{it-1} — es la prueba más crítica del paper.</div>
+          <div class="item-text"><span class="item-id">4.1</span>Errores estándar clusterizados a nivel de país (N_cluster = 19). <span class="badge flag">FLAG</span></div>
+          <div class="item-note">FLAG: N_cluster = 19 está por debajo del umbral asintótico usual de 30 (actualizado 2026-07-06, antes decía 20). Considerar correcciones (Imbens &amp; Kolesár, o wild cluster bootstrap) y reportarlas. Este límite afecta la inferencia sobre r_t × A_herding × Crisis, hoy la prueba más crítica del paper — no solo r_t × A_{it-1} pooled.</div>
         </div>
       </div>
       <div class="check-item branch-item" onclick="toggle(this)" id="c1_4_2">
@@ -696,11 +696,11 @@
     <div class="section-title">§5 · Heterogeneidad por Régimen — Resultado Central</div>
     <div class="callout stop"><strong>Atención:</strong> Esta sección mapea al equivalente de la Sección 5 de Ashton (staggered DiD). La heterogeneidad por régimen es el hallazgo central del paper — equivale a efectos de tratamiento heterogéneos. El triple interacción es la especificación prioritaria siguiente.</div>
     <div class="check-list">
-      <div class="check-item stop-item" onclick="toggle(this)" id="c1_5_1">
+      <div class="check-item flag-item" onclick="toggle(this)" id="c1_5_1">
         <div class="checkbox"></div>
         <div class="item-body">
-          <div class="item-text"><span class="item-id">5.1</span>Crisis_t está definida ex ante con criterio objetivo (no post-hoc). <span class="badge stop">STOP</span></div>
-          <div class="item-note">STOP si Crisis_t se define tras ver los resultados del modelo sin interacción. La variable debe basarse en un umbral de referencia externo (ej. NBER recessions, episodios VIX, crisis financieras de BIS/Laeven-Valencia) definido antes de estimar.</div>
+          <div class="item-text"><span class="item-id">5.1</span>Crisis_t está definida ex ante con criterio objetivo (no post-hoc). <span class="badge flag">Implementado — falta atestación</span></div>
+          <div class="item-note">Actualizado 2026-07-06: implementado en código como <span class="item-code">Crisis_t = I(VIX&gt;30)</span> (commit bdcb606), reemplazando el dummy de fecha fija (2008-09, 2020-21) de versiones anteriores. VIX&gt;30 es un umbral externo estándar en la literatura de estrés financiero, no elegido post-hoc a partir de este panel. FLAG remanente: no hay registro documentado de que el criterio se haya fijado <em>antes</em> de ver los resultados del modelo sin interacción — falta que un co-autor no involucrado en la estimación lo atestigüe explícitamente para que esta condición cuente como cumplida en sentido estricto de pre-commitment.</div>
         </div>
       </div>
       <div class="check-item branch-item" onclick="toggle(this)" id="c1_5_2">
@@ -788,11 +788,11 @@
           <div class="item-note">STOP si se usan datos de WDI (anuales repetidos). Los valores anuales de WDI fueron reemplazados por flujos trimestrales reales del IMF BOP. Verificar con Brazil benchmark que los valores son flows (no stocks).</div>
         </div>
       </div>
-      <div class="check-item stop-item" onclick="toggle(this)" id="c2_A_3">
+      <div class="check-item" onclick="toggle(this)" id="c2_A_3">
         <div class="checkbox"></div>
         <div class="item-body">
-          <div class="item-text"><span class="item-id">A.3</span>JK Shocks: <span class="item-code">03c_prep_jk_shocks.R</span> produce <span class="item-code">jk_CBI_median</span>. Verificar que el join está implementado en <span class="item-code">02b_merge_panel_extended.R</span>. <span class="badge stop">STOP</span></div>
-          <div class="item-note">Pipeline gap abierto — acción requerida. El script 03c existe pero su output no está integrado al panel extendido. Sin esta integración, cualquier resultado con JK proviene de una especificación incompleta.</div>
+          <div class="item-text"><span class="item-id">A.3</span>JK Shocks: <span class="item-code">jk_CBI_median</span> integrada en <span class="item-code">02b_merge_panel_extended.R</span>. <span class="badge ok">Resuelto — commit 1ac4119</span></div>
+          <div class="item-note">RESUELTO (sesión 2026-06-05, confirmado en corrida 2026-07-06). El script <span class="item-code">03c_prep_jk_shocks.R</span> ya no está en el pipeline activo (reemplazado por la integración directa en <span class="item-code">02b</span>); <span class="item-code">07b_estimation_jk.R</span> lee el panel con jk_* ya integrado. Tabla vigente: <span class="item-code">07b_tabla_jk_shocks.png</span>. Nota heredada de la sesión 2026-06-05, aún relevante: verificar que el comentario de <span class="item-code">02b</span> (líneas ~272-275) sobre no re-negar las series jk_* no contradiga la negación real que aplica <span class="item-code">07b</span> — el código es correcto, el comentario de <span class="item-code">02b</span> es el que debe corregirse.</div>
         </div>
       </div>
       <div class="check-item" onclick="toggle(this)" id="c2_A_4">
@@ -965,11 +965,12 @@
       <div class="spec-row"><div class="spec-key">Estimador</div><div class="spec-val">feols (fixest), efectos fijos de país (μ_i)</div></div>
       <div class="spec-row"><div class="spec-key">Estimando</div><div class="spec-val">Efecto de r_t sobre Y_{it}, moderado por A_{it-1}; interpretación causal condicional a exogeneidad HF del shock</div></div>
       <div class="spec-row"><div class="spec-key">Variable dep.</div><div class="spec-val">P_F5/L_NIL_T — flujos portafolio equity, trimestral (IMF BOP)</div></div>
-      <div class="spec-row"><div class="spec-key">Muestra</div><div class="spec-val">EMEs únicamente (N = 20 países base)</div></div>
+      <div class="spec-row"><div class="spec-key">Muestra</div><div class="spec-val">EMEs únicamente (N = 19 países base — actualizado 2026-07-06, ver §1.2)</div></div>
       <div class="spec-row"><div class="spec-key">Controles</div><div class="spec-val">crecimiento PIB, CA/PIB, deuda/PIB (WEO) — en un único feols</div></div>
-      <div class="spec-row"><div class="spec-key">Clustering SE</div><div class="spec-val">País (ver §4.1 sobre N_cluster = 20)</div></div>
+      <div class="spec-row"><div class="spec-key">Clustering SE</div><div class="spec-val">País (ver §4.1 sobre N_cluster = 19)</div></div>
       <div class="spec-row"><div class="spec-key">Script</div><div class="spec-val">R/05_panel_estimation.R (inmutable una vez compartido)</div></div>
-      <div class="spec-row"><div class="spec-key">Resultados previos</div><div class="spec-val">r_t = −3.160*, inter_herding = −6.502* (referencia, no objetivo)</div></div>
+      <div class="spec-row"><div class="spec-key">Resultados previos</div><div class="spec-val">r_t = −3.160**, inter_herding (pooled, sin régimen) = −6.502** (referencia, no objetivo)</div></div>
+      <div class="spec-row"><div class="spec-key">Resultado vigente 2026-07-06</div><div class="spec-val">Triple r_t × A_herding × Crisis(VIX&gt;30) = −9.581** (pooled) / −11.062** (+pull factors) — este es hoy el resultado central citado en el paper, no el pooled sin régimen. Ver <span class="item-code">docs/resultados_y_robustez.md</span>.</div></div>
     </div>
 
     <div class="check-list">
@@ -1026,7 +1027,8 @@
         <tr>
           <td class="commit-label">2e<br>Magnitud<br>esperada</td>
           <td class="commit-template">"Esperamos efecto en rango [___ a ___]. Si cae fuera, investigar antes de interpretar."</td>
-          <td class="commit-algoamp">Inter_herding esperado en rango −3 a −10 (basado en resultado previo −6.502*). Si |coeficiente| &gt; 15, verificar escala de A_herding. Si ratio CBI/MP &lt; 1 (shocks de información menos potentes que MP puro), investigar antes de publicar — sería contradictorio con Toledo (2024).</td>
+          <td class="commit-algoamp">Inter_herding esperado en rango −3 a −10 (basado en resultado previo −6.502**). Si |coeficiente| &gt; 15, verificar escala de A_herding. Si ratio CBI/MP &lt; 1 (shocks de información menos potentes que MP puro), investigar antes de publicar — sería contradictorio con Toledo (2024).
+            <br><strong>Actualizado 2026-07-06 — criterio disparado, documentar como tal:</strong> el resultado vigente de la triple con pull factors (−11.062**) cae <em>fuera</em> del rango pre-registrado (−3 a −10), aunque dentro de rango con umbral de verificación |coef|&gt;15. Por la letra de este compromiso corresponde investigar antes de interpretar, no ensanchar el rango post-hoc. Además, el ratio CBI/MP nunca se calculó para A_herding — el decomposition JK (tabla <span class="item-code">07b</span>) solo corrió sobre A_speed. Pendiente: (a) correr JK MP/CBI × A_herding, (b) documentar explícitamente si el disparo del rango es por el cambio Crisis_t→VIX&gt;30 y el panel a Y trimestral, no por selección post-hoc de especificación.</td>
         </tr>
         <tr>
           <td class="commit-label">2f<br>Falsificación<br>placebo</td>
