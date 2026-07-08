@@ -1,0 +1,61 @@
+%%{init: {"flowchart": {"curve": "basis", "nodeSpacing": 45, "rankSpacing": 55}, "themeVariables": {"fontSize": "16px"}} }%%
+flowchart TD
+
+    SHOCK["Shock de politica monetaria de EE.UU.<br/>sorpresa de alta frecuencia, r_t"]
+
+    SHOCK --> FONDOS["Fondos algoritmicos en la periferia<br/>procesan la senal con errores de pronostico<br/>mas o menos correlacionados entre si"]
+
+    FONDOS --> FUND{"Fundamentales del pais<br/>sanos o deteriorados?"}
+
+    FUND -- "sanos<br/>senales locales precisas" --> NORMAL["Regimen normal<br/>los errores idiosincraticos se cancelan:<br/>los fondos leen fundamentales, no se copian"]
+    FUND -- "deteriorados<br/>senales locales ruidosas" --> CRISIS["Regimen de crisis<br/>el error comun sobrevive a la agregacion:<br/>los fondos se mueven todos juntos"]
+
+    NORMAL --> ATENUA["Efecto atenuado o nulo<br/>sobre el flujo de portafolio"]
+    CRISIS --> AMPLIFICA["Efecto amplificado<br/>sobre el flujo de portafolio"]
+
+    ATENUA --> RESULTADO
+    AMPLIFICA --> RESULTADO["Resultado central estimado<br/>r_t x A_herding x Crisis = -9.6** a -11.1**<br/>19 EME, 2000Q1-2024Q4"]
+
+    RESULTADO --> R1["Selección sobre no observables<br/>Oster 2019"]
+    RESULTADO --> R2["Especificidad geografica<br/>EME vs. economias avanzadas"]
+    RESULTADO --> R3["Explicaciones alternativas<br/>GFC, carry trade, risk-off, fundamentals"]
+    RESULTADO --> R4["Fuente de datos independiente<br/>posiciones CFTC/OFR en futuros"]
+    RESULTADO --> R5["Descomposicion del shock<br/>Jarociniski-Karadi"]
+
+    R1 --> V1["Robusto<br/>no observables pesarian 38x mas que los observables"]
+    R2 --> V2["Robusto<br/>el efecto no aparece en economias avanzadas"]
+    R3 --> V3["Matizado<br/>sobrevive uno por uno, se debilita si entran todos juntos"]
+    R4 --> V4["Sugestivo, no confirmatorio<br/>mismo signo, sin significancia por bajo poder"]
+    R5 --> V5["Inconcluso<br/>mismo signo negativo en las 4 series JK, ninguna significativa"]
+
+    subgraph LEY["Leyenda"]
+        direction LR
+        L1["Robusto"]
+        L2["Matizado / inconcluso"]
+        L3["Sugestivo (anexo)"]
+        L5["Regimen de crisis"]
+    end
+    V1 ~~~ LEY
+
+    classDef shock fill:#e8eaf6,stroke:#3949ab,stroke-width:1.5px,color:#1a237e
+    classDef mech fill:#eceff1,stroke:#546e7a,stroke-width:1.5px,color:#263238
+    classDef robusto fill:#dcedc8,stroke:#558b2f,stroke-width:1.5px,color:#33691e
+    classDef amplifica fill:#ffcdd2,stroke:#c62828,stroke-width:1.5px,color:#7f0000
+    classDef central fill:#fff9c4,stroke:#f9a825,stroke-width:2px,color:#4e3200
+    classDef matizado fill:#ffe0b2,stroke:#ef6c00,stroke-width:1.5px,color:#5d3a00
+    classDef pendiente fill:#eceff1,stroke:#78909c,stroke-width:1.5px,stroke-dasharray: 4 3,color:#37474f
+    classDef anexo fill:#e1bee7,stroke:#8e24aa,stroke-width:1.5px,color:#4a148c
+
+    class SHOCK shock
+    class FONDOS,FUND,NORMAL mech
+    class CRISIS,AMPLIFICA amplifica
+    class ATENUA mech
+    class RESULTADO central
+    class R1,R2,R3,R4,R5 mech
+    class V1,V2 robusto
+    class V3,V5 matizado
+    class V4 anexo
+    class L1 robusto
+    class L2 matizado
+    class L3 anexo
+    class L5 amplifica
