@@ -124,6 +124,10 @@ R/
     ├── 11_eme_vs_ae_comparison.R        # Falsificación EME vs. AE (pre-comprometida)
     ├── 12_nbfi_estimation.R             # Submuestra NBFI post-2013 (EME/AE/combinado)
     │
+    │   # ── Extensiones de 08 para las tablas del paper — NO están en 00_master.R ──
+    ├── 17_triple_herding_push_factors.R  # Triple + push factors (VIX/GDP/CA) en un único feols
+    ├── 18_robustness_battery_herding.R   # Batería de 12 checks de robustez de γ (tabla del paper)
+    │
     │   # ── Anexo mecanismo independiente — NO está en 00_master.R ──
     ├── 15_cot_mechanism.R                # Leveraged funds, MSCI EM INDEX (#244042, ICE)
     └── 16_vix_leveraged_check.R          # Exploratorio: leveraged funds en VIX futures vs. Crisis_t
@@ -166,7 +170,7 @@ data/
 |---|---|---|---|---|
 | Pooled, sin régimen (M3) | −6.502 a −6.914 | 2.83–3.09 | ** | 1636 |
 | Triple con Crisis (MT2) | −9.581 | 4.069 | ** | 1636 |
-| Triple + pull factors (MT3) | −11.062 | 4.446 | ** | 1636 |
+| Triple + push factors (MT5, script `17`) | −8.831 | 4.487 | * | 1636 |
 | Falsificación AE (mismo modelo, muestra AE) | +179.99 | 174.96 | no interpretable | 1012 |
 
 El canal de herding se activa y se hace más negativo (mayor amplificación) condicional a crisis financiera global — el patrón de threshold crossing que predice la Proposición 3 del modelo teórico. La muestra de economías avanzadas no reproduce el efecto (aunque el SE es demasiado grande para leerlo como evidencia fuerte de ausencia).

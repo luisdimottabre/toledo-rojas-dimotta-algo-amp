@@ -52,13 +52,13 @@ irrelevancia en tiempos normales, que es el patrón de signos que reportamos en 
 |---|---|---|---|---|
 | Pooled, sin régimen (M3) | −6.502 a −6.914 | 2.83–3.09 | ** | 1636 |
 | Triple con Crisis (MT2, tabla 08) | −9.581 | 4.069 | ** | 1636 |
-| Triple + pull factors (MT3) | −11.062 | 4.446 | ** | 1636 |
+| Triple + push factors (MT5, script `17`) | −8.831 | 4.487 | * | 1636 |
 | Falsificación AE (mismo modelo, muestra AE) | +179.99 | 174.96 | no interpretable | 1012 |
 
 El canal de herding se activa y se vuelve más negativo — mayor amplificación de la salida
 de capitales — condicional a crisis financiera global. En régimen normal el coeficiente
-no es significativo; en crisis pasa a −9.581** / −11.062** según se controle o no por
-pull factors. La muestra de economías avanzadas no reproduce el efecto, aunque hay que
+no es significativo; en crisis pasa a −9.581** sin push factors, −8.831* agregándolos
+(VIX + crecimiento PBI + cuenta corriente) en el mismo `feols`. La muestra de economías avanzadas no reproduce el efecto, aunque hay que
 matizarlo: el coeficiente AE tiene un error estándar tan grande (174.96) que no es
 interpretable como evidencia de ausencia de efecto — lo que sí puede decirse es que no
 hay señal de que el mecanismo opere igual en AEs, evidencia débil pero en la dirección
