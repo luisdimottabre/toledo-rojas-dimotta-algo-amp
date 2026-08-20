@@ -60,6 +60,7 @@ run_script("R/proxy-engineering/04c_cluster_characterization.R")
 run_script("R/estimation/05_panel_estimation.R")            # M1–M8, regímenes, MFX
 run_script("R/estimation/07b_estimation_jk.R")              # robustez series JK
 run_script("R/estimation/08_triple_interaccion.R")          # triple interacción crisis × proxy
+run_script("R/estimation/07c_estimation_jk_herding.R")      # JK × A_herding (MT2 por componente MP/CBI)
 
 
 # ── 4. ESTIMACIÓN EXTENDIDA ───────────────────────────────────────────────────
